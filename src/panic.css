@@ -1,0 +1,104 @@
+/* Six fixed card positions. Pressure, not an ordering hint, drives the screen. */
+.panic-hud { grid-template-columns: .65fr 1.7fr 1fr; }
+.panic-hud .hud-runtime { display: flex; }
+.panic-hud .field-label { min-height: 0; }
+.panic-pressure { padding: var(--space-3) var(--space-4); flex-shrink: 0; background: var(--color-screen); border: 1px solid var(--color-line); border-top: 0; }
+.pressure-heading, .pressure-next { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.pressure-heading { font-size: var(--type-xs); color: var(--color-muted); line-height: 1.5; }
+.pressure-heading strong { color: var(--color-pressure-safe); }
+.pressure-heading > strong { font-size: var(--type-sm); }
+.pressure-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1); height: 7px; margin: var(--space-2) 0; }
+.pressure-track i { background: var(--color-raised); }
+.pressure-track i.filled { background: var(--color-pressure-safe); }
+.pressure-next { font-size: 10px; color: var(--color-dim); min-height: 12px; }
+.panic-pressure.is-full .pressure-track i.filled { background: var(--color-pressure-full); }
+.panic-pressure.is-full .pressure-heading strong { color: var(--color-pressure-full); }
+.panic-pressure.is-danger { border-color: var(--color-red); background: var(--color-red-dark); }
+.panic-pressure.is-danger .pressure-heading strong { color: var(--color-pressure-danger); }
+.panic-pressure.is-danger .pressure-track i.filled { background: var(--color-pressure-danger); animation: pressure-pulse .8s steps(2) infinite; }
+@keyframes pressure-pulse { 50% { opacity: .55; } }
+.panic-board { overflow: visible; display: flex; padding: var(--space-3); }
+.panic-shell .tx-grid { width: 100%; height: 100%; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.tx-slot { display: flex; min-width: 0; min-height: var(--panic-card-min); }
+.tx-slot.is-empty { border: 1px dashed var(--color-line); color: var(--color-line-strong); flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); font-size: var(--type-xs); }
+.empty-slot-mark { font-size: var(--type-lg); }
+.panic-shell .tx-card { width: 100%; height: 100%; min-height: 0; justify-content: space-between; border: 1px solid var(--color-line-strong); border-top: 3px solid var(--color-line-strong); }
+.panic-shell .tx-card .card-points strong { color: var(--color-text); }
+.panic-shell .card-points strong { font-size: clamp(16px, 1.8vw, 26px); }
+.panic-shell .tx-card.is-selected { background: var(--color-cyan-dark); border-color: var(--color-cyan); box-shadow: inset 0 0 0 1px var(--color-cyan); }
+.panic-shell .tx-card:hover { border-color: var(--color-cyan); }
+.panic-shell .card-efficiency, .panic-practice .card-efficiency { display: none; }
+.panic-shell .tx-state { color: var(--color-cyan); }
+.panic-shell .panel-heading { min-height: 52px; }
+.panic-shell .panel-heading h2 { font-size: var(--type-xs); letter-spacing: 0; }
+.rival-clock { font-size: 10px; color: var(--color-dim); white-space: nowrap; }
+.rival-clock strong { color: var(--color-muted); font-weight: normal; }
+.panic-send { padding: var(--space-3); border-top: 1px solid var(--color-line); flex-shrink: 0; }
+.send-space { display: flex; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); color: var(--color-muted); font-size: var(--type-xs); }
+.send-space strong { font-weight: normal; color: var(--color-text); }
+.panic-send .seal-button { gap: var(--space-2); min-height: 52px; }
+.panic-send .seal-button > span { flex: 1; text-align: left; }
+.panic-send .seal-button:disabled { background: var(--color-raised); border-color: var(--color-line); box-shadow: none; color: var(--color-muted); opacity: 1; }
+.panic-send kbd { font-family: var(--font-mono); border: 1px solid currentColor; font-size: 10px; padding: 2px 4px; }
+#seal-status { display: block; font-size: 10px; line-height: 1.6; color: var(--color-muted); margin-top: var(--space-2); }
+.panic-notice { color: var(--color-orange); font-size: var(--type-xs); line-height: 1.5; text-align: right; }
+.panic-notice.is-success { color: var(--color-green); }
+.panic-practice .tx-card { border-top-color: var(--color-line-strong); }
+.panic-practice .tx-card.is-selected { border-color: var(--color-cyan); background: var(--color-cyan-dark); }
+.practice-pressure { padding: var(--space-3); margin-top: var(--space-3); background: var(--color-green-dark); color: var(--color-green); font-size: var(--type-xs); line-height: 1.6; }
+.practice-pressure.is-danger { background: var(--color-red-dark); color: var(--color-red); }
+@media (min-width: 701px) and (max-width: 1000px) {
+  .panic-shell .tx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .panic-shell { padding-inline: var(--space-2); }
+  .panic-shell .masthead { min-height: 50px; }
+  .panic-hud { grid-template-columns: .7fr 1.4fr 1fr; }
+  .panic-hud > div { min-height: 54px; padding: var(--space-2) var(--space-3); gap: var(--space-1); }
+  .panic-hud .field-label { font-size: 9px; line-height: 1.3; }
+  .panic-hud strong, .panic-hud .hud-score strong, .panic-hud .hud-runtime strong { font-size: clamp(16px, 5vw, 24px); }
+  .panic-pressure { padding: var(--space-2) var(--space-3); }
+  .pressure-heading { font-size: 10px; }
+  .pressure-heading > strong { font-size: 11px; }
+  .pressure-track { height: 5px; margin-block: var(--space-1); }
+  .pressure-next { font-size: 9px; }
+  .panic-shell .play-grid { padding-top: var(--space-2); gap: var(--space-2); }
+  .panic-shell .pool-panel .panel-heading { min-height: 30px; padding: var(--space-1) var(--space-2); }
+  .panic-shell .panel-heading h2 { font-size: 10px; }
+  .rival-clock { font-size: 9px; }
+  .panic-board { padding: var(--space-2); }
+  .panic-shell .tx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+  .panic-shell .tx-card { padding: var(--space-2); gap: var(--space-1); }
+  .panic-shell .tx-top { min-height: 14px; }
+  .panic-shell .tx-id { font-size: 9px; }
+  .panic-shell .card-points { gap: 0; }
+  .panic-shell .card-points .tx-label { font-size: 9px; }
+  .panic-shell .card-points strong { font-size: clamp(16px, 4.8vw, 22px); line-height: 1.3; }
+  .panic-shell .card-space { padding-top: var(--space-1); font-size: 10px; }
+  .panic-shell .card-space strong { font-size: var(--type-xs); }
+  .panic-shell .draft-panel { flex: 0 0 auto; }
+  .panic-shell .draft-body, .panic-shell .draft-fees { display: none; }
+  .panic-send { padding: var(--space-2); border-top: 0; }
+  .send-space { font-size: 10px; margin-bottom: var(--space-1); }
+  .panic-send .seal-button { min-height: 44px; padding: var(--space-2) var(--space-3); font-size: var(--type-xs); }
+  .panic-send .seal-button strong { font-size: var(--type-base); }
+  .panic-send kbd { display: none; }
+  #seal-status { margin-top: var(--space-1); font-size: 9px; }
+  .panic-shell .game-bottom { min-height: 44px; gap: var(--space-2); }
+  .panic-shell .game-bottom .text-button { font-size: 10px; }
+  .panic-notice { font-size: 10px; }
+  .panic-practice .practice-pressure, .panic-practice .practice-clock-note, .panic-practice .practice-action { grid-column: 1/-1; }
+}
+@media (max-width: 700px) and (max-height: 700px) {
+  .panic-shell .masthead { min-height: 44px; }
+  .panic-hud > div { min-height: 50px; padding-block: var(--space-1); }
+  .panic-pressure .pressure-next { display: none; }
+  .panic-shell .tx-grid { gap: 6px; }
+  .panic-shell .tx-card { padding: 6px; }
+  .panic-shell .card-points strong { font-size: 16px; }
+  .panic-send #seal-status { display: none; }
+  .panic-board { padding: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panic-shell *, .panic-practice * { animation: none !important; transition: none !important; }
+}
