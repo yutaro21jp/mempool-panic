@@ -6,7 +6,7 @@ Checked 2026-10-18 against the official [Hobby plan](https://vercel.com/docs/pla
 
 Hobby is for non-commercial personal use. Vercel explicitly excludes asking for donations from commercial usage, but includes requesting/processing payment and selling a service. The 21-sat leaderboard entry exchanges payment for publication: treat that as commercial use requiring Pro/Enterprise or explicit confirmation from Vercel. Calling it a donation does not change its payment-for-entry behaviour. The independent creator Zap has no entry/unlock benefit and is a donation.
 
-The intended plan remains Hobby at the owner’s request. The current payment-conditioned entry flow has not been confirmed eligible by Vercel. Production uses `PAYMENT_MODE=disabled`; the plan and 21-sat code price are unchanged. The game/entry code remains available for local testing and a suitable production plan. Deployment instructions must not present a compatible daily cron as evidence that paid publication is permitted on Hobby.
+The intended plan remains Hobby at the owner’s request. The current payment-conditioned entry flow has not been confirmed eligible by Vercel. Production uses `PAYMENT_MODE=wos`; the billing plan and 21-sat price are unchanged. Hosting-plan eligibility is still unconfirmed. The game/entry code remains available for local testing and a suitable production plan. Deployment instructions must not present a compatible daily cron as evidence that paid publication is permitted on Hobby.
 
 The published Hobby allowance currently includes 100 GB Fast Data Transfer, 10 GB Fast Origin Transfer, 1 million CDN requests, 1 million function invocations, 4 active CPU hours and 360 GB-hours of provisioned memory. These are plan allowances, not a benchmark or a traffic guarantee. Exceeding Hobby limits can suspend use until its reset; external PostgreSQL has its own allowance and billing.
 
@@ -39,7 +39,7 @@ CDN hits avoid function/database work but still count as CDN requests/transfer. 
 
 ## Per-play estimate
 
-A normal free run makes one start request. Choosing entry adds one replay verification, one invoice request, N owned payment-status polls and one fresh board request: **4 + N API calls**, excluding the initial public board and static files. For a 30-second payment wait, six 5-second polls make about ten API calls. Retries/manual checks add calls. A public board cache hit avoids its function/database work; all CDN requests still count. Production payments are currently disabled, so this is the enabled-payment code path, not a completed paid production measurement.
+A normal free run makes one start request. Choosing entry adds one replay verification, one invoice request, N owned payment-status polls and one fresh board request: **4 + N API calls**, excluding the initial public board and static files. For a 30-second payment wait, six 5-second polls make about ten API calls. Retries/manual checks add calls. A public board cache hit avoids its function/database work; all CDN requests still count. Production uses WoS payments. The count describes the code path; real paid settlement and per-registration billed CPU have not been measured.
 
 Replay-only local Node.js 24.2.0 samples (seed 42, five repetitions each) used about 54ms CPU for a 31-second run, 102ms for a 121-second run, and 486ms for a 601-second run. Their event JSON was approximately 1KB, 4.5KB and 24KB. These exclude SQL/network/provider work, database/index overhead, WAL and cold starts, and are not Vercel CPU measurements or guaranteed per-registration storage sizes.
 

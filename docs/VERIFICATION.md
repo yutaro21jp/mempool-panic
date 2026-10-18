@@ -82,7 +82,7 @@ Excluded: `.local/`, SQLite/database files and journals, real environment files,
 
 The public-repository snapshot must be checked for secrets, unwanted data, broken local documentation links and license-notice consistency before committing. GitHub commit/push and Vercel deployment require separate readback; neither is inferred from passing local tests.
 
-## Still required before enabling public payments
+## Remaining paid-release checks
 
 - Resolve Vercel plan eligibility and verify the exact receiving account before enabling paid entries.
 - Observe representative production CPU/memory/database usage; the deployed API and database checks above do not simulate sustained traffic.
@@ -90,3 +90,9 @@ The public-repository snapshot must be checked for secrets, unwanted data, broke
 - Complete PC/phone visual, touch, sound and human play checks.
 
 See [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) and [VERCEL_COSTS.md](VERCEL_COSTS.md) for deployment and hosting-plan boundaries.
+
+## WoS activation and payment-control polish
+
+After the disabled-mode checks above, Production was configured with the public receiving address and `PAYMENT_MODE=wos`. A staged deployment returned `paymentMode=wos`; Safari created a real unpaid mainnet invoice, showed its QR and pending state. Decoding the invoice confirmed exactly 21 sats and future expiry. No funds were sent and no paid entry was fabricated. Real settled publication remains unverified; enabling this mode does not establish Vercel plan eligibility.
+
+Payment controls now use the existing raised orange wallet action and a single utility row for copying/checking, with matching pixel icons. Native focus, clipboard feedback, expired-invoice checking and visible-dialog polling remain available. The relevant UI/client suites passed 40 tests, and the build passed. Desktop 1280px, mobile 390px and minimum 320px visual fixtures were inspected in Japanese/English, including keyboard focus. Fixtures/screenshots contain an unpayable example and stay outside the public repository.

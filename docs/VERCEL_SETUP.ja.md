@@ -76,7 +76,7 @@ node --env-file=.env.local scripts/migrate-postgres.mjs
 
 ## 2026-10-18の設定状況
 
-公開ゲームは[mempool-panic.vercel.app](https://mempool-panic.vercel.app)。Neon FreeはProductionだけに接続し、PostgreSQLのマイグレーション2本を適用している。接続情報とcron認証情報はサーバー専用の機密環境変数で管理する。有料掲載は`PAYMENT_MODE=disabled`のまま。Preview・Developmentに本番DBを流用しない。
+公開ゲームは[mempool-panic.vercel.app](https://mempool-panic.vercel.app)。Neon FreeはProductionだけに接続し、PostgreSQLのマイグレーション2本を適用している。接続情報とcron認証情報はサーバー専用の機密環境変数で管理する。有料掲載は`PAYMENT_MODE=wos`で有効。実際の未払い21 sats請求書・QR表示・待機状態をVercel上で確認済みで、送金はしていない。実支払い後の掲載とホスティングの利用条件確認は別途残る。Preview・Developmentに本番DBを流用しない。
 
 1プレイは開始APIが1回。掲載を有効にした場合は、得点検証・請求書作成・掲載後ランキングの各1回と、表示中だけ5秒ごとの支払い確認が加わる。30秒で支払いを確認する例なら計約10回。NeonはSQLの回数より、DBが起動している時間が消費に影響する。0.25 CUで停止まで5分なら約0.021 CU時間、24時間ずっと起動すれば30日で約180 CU時間となり、月100 CU時間の無料枠を超える。通信量やCPUも含め、実際の利用状況で確認する。[消費量の計算・検証条件](VERCEL_COSTS.md)
 

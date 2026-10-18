@@ -20,9 +20,9 @@ Free play never waits for an API, wallet or payment. A display name is not an ac
 
 The latest full suite passed 323 tests across 30 files, TypeScript including NodeNext API resolution, the Vite production build and a plain transpiled Node API import. Checks cover deterministic replay, exact fees/points, two-stage effects, weighted pickup counts, long-course reachability, UI events, signed synthetic receipts, public-read admission and malformed relay messages. The two reported security findings have local regression coverage. A real **unpaid** 21-sat invoice was issued locally; a real paid publication has not been verified. [Detailed evidence](VERIFICATION.md).
 
-## Before a public release
+## Remaining release checks
 
-1. Resolve Vercel plan eligibility for paid 21-sat publication: Hobby permits non-commercial personal use and donations, while payment for listing should be treated as commercial. Use an eligible plan or obtain explicit Vercel confirmation. The public GitHub repository is [yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic). The game is hosted at [mempool-panic.vercel.app](https://mempool-panic.vercel.app), with payments disabled.
+1. Resolve Vercel plan eligibility for paid 21-sat publication: Hobby permits non-commercial personal use and donations, while payment for listing should be treated as commercial. Use an eligible plan or obtain explicit Vercel confirmation. The public GitHub repository is [yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic). The game is hosted at [mempool-panic.vercel.app](https://mempool-panic.vercel.app), with 21-sat WoS entry enabled. Actual paid settlement remains unverified.
 2. Neon Free is connected only to Production, sensitive server variables are configured, and both PostgreSQL migrations are applied. Preview/Development must use separate databases if enabled. Cloudflare/Workers/D1 are not used.
 3. Verify deployed HTTPS free play, replay submission, all-time board and database persistence with payments initially disabled.
 4. Verify one real 21-sat payment and exactly one published record, then cross-wallet payment, QR/copy/wallet actions, reload and late-receipt recovery before public payment use.

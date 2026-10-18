@@ -66,11 +66,11 @@ The receiving address is `yutaro@walletofsatoshi.com`. No wallet secret or recei
 | --- | --- | --- |
 | `npm run dev` | Simulated; no real payment | `.local/arcade.sqlite` |
 | `npm run dev:lightning` | Real WoS invoices at `http://127.0.0.1:5191` | Separate `.local/lightning.sqlite`; local board only |
-| Vercel production | Payments disabled | Production-only Neon PostgreSQL |
+| Vercel production | Real 21-sat WoS invoices | Production-only Neon PostgreSQL |
 
 The creator Zap is a separate donation; it does not list a score. The score-posting outbox survives reload; an open donation invoice is retained only during the current page session. New score verification must begin within 24 hours of starting the run. Unverified starts older than 48 hours are reclaimed in bounded batches; verified drafts and all invoice/leaderboard-linked runs are retained. Pending-payment polling runs only while its dialog and tab are visible; reopening checks immediately.
 
-**The game is hosted at [mempool-panic.vercel.app](https://mempool-panic.vercel.app).** Vercel serves the static game and Node API; a Neon Free database is connected only to Production, with schema migrations applied. Paid leaderboard entries remain disabled. A real unpaid invoice has been checked locally; real paid publication remains unverified. Cloudflare is not required. See [score/payment details](docs/SCORE_POSTING.md) and [deployment steps](docs/VERCEL_DEPLOYMENT.md).
+**The game is hosted at [mempool-panic.vercel.app](https://mempool-panic.vercel.app).** Vercel serves the static game and Node API; a Neon Free database is connected only to Production, with schema migrations applied. Paid leaderboard entry is enabled with WoS. A real unpaid 21-sat invoice, QR display and pending status have been checked on Vercel; real paid publication remains unverified. Cloudflare is not required. See [score/payment details](docs/SCORE_POSTING.md) and [deployment steps](docs/VERCEL_DEPLOYMENT.md).
 
 Vercel Hobby is for non-commercial personal use. Its official guidelines exempt donations, but exchanging 21 sats for leaderboard publication should be treated as commercial use requiring a suitable plan or explicit confirmation from Vercel. No plan or pricing was changed. Static delivery, short public-board CDN caching, deferred replay and visible-dialog-only polling reduce server work without changing gameplay. See [plan eligibility and resource use](docs/VERCEL_COSTS.md).
 

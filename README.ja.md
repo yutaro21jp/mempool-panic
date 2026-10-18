@@ -66,11 +66,11 @@ Viteが表示したURLを開きます。`/` がトップ、`/?play=1` がゲー�
 | --- | --- | --- |
 | `npm run dev` | 模擬決済。実際の支払いなし | `.local/arcade.sqlite` |
 | `npm run dev:lightning` | `http://127.0.0.1:5191` で実際のWoS請求書 | 別の `.local/lightning.sqlite`。ランキングはこのPC内のみ |
-| Vercel本番 | 有料掲載は無効 | Productionだけに接続したNeon PostgreSQL |
+| Vercel本番 | 実際の21 sats WoS請求書 | Productionだけに接続したNeon PostgreSQL |
 
 「Zapで応援」は別の寄付で、ランキング掲載にはなりません。掲載手続きは再読み込み後も復元しますが、応援Zapの途中の請求書はページを開いている間だけ保持します。新しい得点の検証には、プレイ開始から24時間以内という制限があります。未検証のまま48時間を過ぎた開始記録は少量ずつ整理し、検証済みの下書きと請求書・掲載記録に紐づくプレイは残します。支払いの自動確認はポップアップとタブが表示されている間だけ行い、開き直すとすぐ確認します。
 
-**ゲームは[mempool-panic.vercel.app](https://mempool-panic.vercel.app)で公開しています。** Vercelで静的ファイルとNode APIを動かし、Neon FreeのDBをProductionだけに接続して、テーブル定義を適用しています。有料のランキング掲載は無効です。ローカルで実際の未払い請求書は確認済みですが、実支払い後の掲載は未確認です。Cloudflareは使いません。[掲載・決済の詳細](docs/SCORE_POSTING.md) · [公開手順](docs/VERCEL_DEPLOYMENT.md)
+**ゲームは[mempool-panic.vercel.app](https://mempool-panic.vercel.app)で公開しています。** Vercelで静的ファイルとNode APIを動かし、Neon FreeのDBをProductionだけに接続して、テーブル定義を適用しています。21 satsのランキング掲載を有効にしています。Vercel上で実際の未払い請求書・QR表示・待機状態を確認済みですが、実支払い後の掲載は未確認です。Cloudflareは使いません。[掲載・決済の詳細](docs/SCORE_POSTING.md) · [公開手順](docs/VERCEL_DEPLOYMENT.md)
 
 Vercel Hobbyは非商用の個人利用向けです。公式ガイドでは寄付の募集は商用扱いから除外していますが、21 satsと引き換えにランキングへ載せる機能は商用として扱い、対応プランかVercelへの明示的な確認が必要です。プランや料金は変更していません。静的配信、一般ランキングの短時間キャッシュ、掲載時だけの得点検証、表示中だけの支払い確認で、ゲームの動きを変えずにサーバー消費を抑えています。[プラン条件と消費削減](docs/VERCEL_COSTS.md)
 
