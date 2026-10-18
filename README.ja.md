@@ -66,11 +66,11 @@ Viteが表示したURLを開きます。`/` がトップ、`/?play=1` がゲー�
 | --- | --- | --- |
 | `npm run dev` | 模擬決済。実際の支払いなし | `.local/arcade.sqlite` |
 | `npm run dev:lightning` | `http://127.0.0.1:5191` で実際のWoS請求書 | 別の `.local/lightning.sqlite`。ランキングはこのPC内のみ |
-| Vercelへの公開 | 設定するまで無効 | サーバー側のPostgreSQL |
+| Vercel本番 | 有料掲載は無効 | Productionだけに接続したNeon PostgreSQL |
 
-「Zapで応援」は別の寄付で、ランキング掲載にはなりません。掲載手続きは再読み込み後も復元しますが、応援Zapの途中の請求書はページを開いている間だけ保持します。新しい得点の検証には、プレイ開始から24時間以内という制限があります。支払いの自動確認はポップアップとタブが表示されている間だけ行い、開き直すとすぐ確認します。
+「Zapで応援」は別の寄付で、ランキング掲載にはなりません。掲載手続きは再読み込み後も復元しますが、応援Zapの途中の請求書はページを開いている間だけ保持します。新しい得点の検証には、プレイ開始から24時間以内という制限があります。未検証のまま48時間を過ぎた開始記録は少量ずつ整理し、検証済みの下書きと請求書・掲載記録に紐づくプレイは残します。支払いの自動確認はポップアップとタブが表示されている間だけ行い、開き直すとすぐ確認します。
 
-**本番環境はまだ設定していません。** Vercelの1プロジェクトで静的ファイルとNode APIを動かし、NeonなどのPostgreSQLに保存するコードを用意しています。静的ファイルを公開するだけではランキングは使えず、DB作成・マイグレーション・決済の環境設定も必要です。Cloudflareは使いません。実際の未払い請求書は確認済みですが、実支払い後の掲載と公開環境での動作は未確認です。[掲載・決済の詳細](docs/SCORE_POSTING.md) · [公開手順](docs/VERCEL_DEPLOYMENT.md)
+**ゲームは[mempool-panic.vercel.app](https://mempool-panic.vercel.app)で公開しています。** Vercelで静的ファイルとNode APIを動かし、Neon FreeのDBをProductionだけに接続して、テーブル定義を適用しています。有料のランキング掲載は無効です。ローカルで実際の未払い請求書は確認済みですが、実支払い後の掲載は未確認です。Cloudflareは使いません。[掲載・決済の詳細](docs/SCORE_POSTING.md) · [公開手順](docs/VERCEL_DEPLOYMENT.md)
 
 Vercel Hobbyは非商用の個人利用向けです。公式ガイドでは寄付の募集は商用扱いから除外していますが、21 satsと引き換えにランキングへ載せる機能は商用として扱い、対応プランかVercelへの明示的な確認が必要です。プランや料金は変更していません。静的配信、一般ランキングの短時間キャッシュ、掲載時だけの得点検証、表示中だけの支払い確認で、ゲームの動きを変えずにサーバー消費を抑えています。[プラン条件と消費削減](docs/VERCEL_COSTS.md)
 
@@ -83,9 +83,9 @@ npm run preview
 npm run social:generate
 ```
 
-`preview` は静的ビルドの表示用で、ランキングAPIは動きません。SNS画像はゲームの素材から1200×630と1080×1080を生成します。公開URLが決まったら `SITE_URL` を設定します。現時点では公開ドメインを決めていません。
+`preview` は静的ビルドの表示用で、ランキングAPIは動きません。SNS画像はゲームの素材から1200×630と1080×1080を生成します。独自ドメインを使う場合は `SITE_URL` を設定します。通常はVercelの本番URLを使います。
 
-2026-10-17の全体テストは**311件／30ファイル成功**。ランキングのアクセス制限と不正な支払い確認データの回帰テストを含み、TypeScript型検査・本番ビルド・Node APIのバンドルも成功しています。PC／スマホの自動ブラウザ検証、スマホ実機の表示・タッチ・音、長時間のタブ復帰、人間による面白さの評価、実決済後の掲載は別途確認する項目です。[検証記録](docs/VERIFICATION.md)
+2026-10-18の全体テストは**323件／30ファイル成功**。TypeScript型検査・本番ビルド・通常のNode.jsでのAPI読み込みも成功しています。APIはNodeNextの解決規則でも型検査し、ESMの拡張子漏れによる実行時エラーを防ぎます。ランキングのアクセス制限、不正な支払い確認データ、未対応メソッド、同時アクセス下の古い開始記録の整理を確認しています。PC／スマホの自動ブラウザ検証、スマホ実機の表示・タッチ・音、長時間のタブ復帰、人間による面白さの評価、実決済後の掲載は別途確認する項目です。[検証記録](docs/VERIFICATION.md)
 
 TypeScript・Vite・Canvas・Web Audioを使用。ゲームの純粋なルール処理は `src/core/courier.ts` と `src/core/tx-effects.ts`、画面は `src/flow/`、掲載UIは `src/score/`、APIは `server/` と `api/`、DB定義は `migrations/` にあります。Phaserは旧試作のテスト用に残しており、現在のブラウザ用ビルドには入りません。
 
@@ -93,4 +93,4 @@ TypeScript・Vite・Canvas・Web Audioを使用。ゲームの純粋なルール
 
 ## 不具合・改善アイデア
 
-ゲームや解説への提案、不具合の報告は[GitHub Issues](https://github.com/yutaro21jp/mempool-panic/issues)へお寄せください。共通フッターにも日英の案内を表示しています。ソースの公開先は[yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic)です。ゲーム本体の公開環境は、これから設定します。
+ゲームや解説への提案、不具合の報告は[GitHub Issues](https://github.com/yutaro21jp/mempool-panic/issues)へお寄せください。共通フッターにも日英の案内を表示しています。ソースの公開先は[yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic)です。ゲーム本体は[Vercelで公開しています](https://mempool-panic.vercel.app)。

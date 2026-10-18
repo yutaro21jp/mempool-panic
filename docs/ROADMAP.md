@@ -1,6 +1,6 @@
 # Current status and release work
 
-Updated 2026-10-17. The product is the **block-run-8 Badger runner**. Card and WAIT & JUMP engines remain for regression tests; there is no product mode selector for them.
+Updated 2026-10-18. The product is the **block-run-8 Badger runner**. Card and WAIT & JUMP engines remain for regression tests; there is no product mode selector for them.
 
 ## Implemented locally
 
@@ -18,12 +18,12 @@ Free play never waits for an API, wallet or payment. A display name is not an ac
 
 ## Verified so far
 
-The latest full suite passed 311 tests across 30 files, TypeScript, the Vite production build and the Node API bundle. Checks cover deterministic replay, exact fees/points, two-stage effects, weighted pickup counts, long-course reachability, UI events, signed synthetic receipts, public-read admission and malformed relay messages. The two reported security findings have local regression coverage. A real **unpaid** 21-sat invoice was issued locally; a real paid publication has not been verified. [Detailed evidence](VERIFICATION.md).
+The latest full suite passed 323 tests across 30 files, TypeScript including NodeNext API resolution, the Vite production build and a plain transpiled Node API import. Checks cover deterministic replay, exact fees/points, two-stage effects, weighted pickup counts, long-course reachability, UI events, signed synthetic receipts, public-read admission and malformed relay messages. The two reported security findings have local regression coverage. A real **unpaid** 21-sat invoice was issued locally; a real paid publication has not been verified. [Detailed evidence](VERIFICATION.md).
 
 ## Before a public release
 
-1. Resolve Vercel plan eligibility for paid 21-sat publication: Hobby permits non-commercial personal use and donations, while payment for listing should be treated as commercial. Use an eligible plan or obtain explicit Vercel confirmation. The public GitHub repository is [yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic). The Vercel project and final public game URL remain to be configured.
-2. Add the intended PostgreSQL database, configure server-only variables and run its migrations. Vercel static hosting alone does not enable rankings. Cloudflare/Workers/D1 are not used by the current deployment path.
+1. Resolve Vercel plan eligibility for paid 21-sat publication: Hobby permits non-commercial personal use and donations, while payment for listing should be treated as commercial. Use an eligible plan or obtain explicit Vercel confirmation. The public GitHub repository is [yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic). The game is hosted at [mempool-panic.vercel.app](https://mempool-panic.vercel.app), with payments disabled.
+2. Neon Free is connected only to Production, sensitive server variables are configured, and both PostgreSQL migrations are applied. Preview/Development must use separate databases if enabled. Cloudflare/Workers/D1 are not used.
 3. Verify deployed HTTPS free play, replay submission, all-time board and database persistence with payments initially disabled.
 4. Verify one real 21-sat payment and exactly one published record, then cross-wallet payment, QR/copy/wallet actions, reload and late-receipt recovery before public payment use.
 5. Complete current PC/phone visual, touch, sound and performance checks, plus human play feedback. Prior card-game screenshots and simulated players do not establish the current runner's usability or enjoyment.

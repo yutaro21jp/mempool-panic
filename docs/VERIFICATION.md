@@ -1,19 +1,27 @@
 # Current verification record
 
-Updated 2026-10-17. Current game: **block-run-8 Badger courier**. This file records the current source checks; superseded prototype logs have been removed. Game rules are in [COURIER_RUN.md](COURIER_RUN.md), payment design in [SCORE_POSTING.md](SCORE_POSTING.md).
+Updated 2026-10-18. Current game: **block-run-8 Badger courier**. This file records the current source checks; superseded prototype logs have been removed. Game rules are in [COURIER_RUN.md](COURIER_RUN.md), payment design in [SCORE_POSTING.md](SCORE_POSTING.md).
 
 ## Automated checks
 
 | Check | Latest result |
 | --- | --- |
-| Full suite, `npm test` | **311 tests / 30 files passed** |
-| TypeScript, `tsc --noEmit` | Passed |
-| Production frontend, `npm run build` | Passed, 121 modules |
-| Vercel Node API, esbuild bundle and `node --check` | Passed |
+| Full suite, `npm test` | **323 tests / 30 files passed** |
+| TypeScript, frontend + NodeNext API graph | Passed |
+| Production frontend, `npm run build` | Passed, 122 modules |
+| Plain transpiled Node.js API import | Passed, expected 503 with database unset |
 | Security-fix focused tests | **40 tests / 5 files passed** |
 | Pre-fix reproductions | Seven regression cases failed as expected before the fixes; the same cases pass afterward |
 
 The security-fix checks ran in an isolated source copy without private environment files or local databases. The five changed implementation/test files were confirmed byte-identical to the working folder. Local source checks do not establish deployed Vercel behaviour or a real settled payment.
+
+## 2026-10-18 resource and publication checks
+
+- Node.js is bounded to `24.x`; esbuild install-script approvals are pinned to the two reviewed versions. A clean npm 11.21 installation recognized both approvals; its remaining macOS-only notice was the optional fsevents package, which is absent on Vercel Linux.
+- The full suite and production build passed on Node.js 24.2.0. New checks cover concurrent rate admissions in SQLite/PostgreSQL, overlapping read coalescing, retry after failure, public versus paid fresh board selection, and a late public response not replacing the paid fresh board.
+- The relocated button font, glyph manifest and creator avatar are byte-identical to their previous files. Production emits the font/avatar under content-hashed `/assets/` URLs. Game artwork, physics and audio data are unchanged.
+- Publication files and the initial Git history were checked for credential patterns, database URLs, private keys, local databases, personal paths and image metadata. The detected database URI is the `.env.example` placeholder; the URL containing a password is an intentional rejection fixture at `example.com`. No actual secret or local score database was identified. This publication check is distinct from the source security audit and is not a guarantee against every possible secret format.
+- The original operator memo stays outside the repository. The Japanese setup guide contains placeholders and public instructions only. Private environment files, local databases and `.local/` remain ignored.
 
 ## Game rules and controls
 
@@ -44,11 +52,27 @@ A source-based Standard scan identified two reportable issues. Both were fixed a
 
 An independent pre-patch investigation and one fresh candidate review found no concrete surviving bypass or regression. The original sealed scan and separate fix report/evidence remain in Codex's local artifact storage; they are not public-repository files. Vendor implementation and ignored private state were outside full source review. This is not a guarantee that no other vulnerability exists.
 
+### Additional 2026-10-18 resource findings
+
+A new repository-wide Standard scan reported two medium resource issues, independently reproduced against an isolated empty SQLite fixture. Unsupported custom HTTP methods produced five persistent rate rows; a started/unverified record remained after 72 hours. The fixes now reject unsupported methods before DB accounting and reclaim only unverified starts older than 48 hours with no invoice or leaderboard link. The extra day protects the 24-hour verification window. SQLite and PostgreSQL use a new partial index; the original PostgreSQL migration checksum is unchanged.
+
+The same isolated trigger after the fix returned five 405 responses, zero custom-method rate rows and zero expired started rows, while a legitimate start still returned 200. Focused tests preserve verified drafts, current/boundary runs, legacy invoice links and permanent paid records, cap each cleanup batch at 512 and cover provider-disabled cleanup. A fresh candidate reviewer identified a slow-delete/concurrent-start timing gap; its reproduction failed before the correction and passed after in-flight cleanup was serialized and its cooldown rechecked. The final focused API suite passed 36 tests in two files; the full suite passed 323 in 30 files. The sealed scan and separate fix evidence are private local artifacts.
+
+### Deployed Vercel and Neon checks
+
+A deployment using Production settings was tested before changing the public domain. Neon Free is connected only to Production with sensitive server variables; Auth/Realtime and paid score registration were not enabled. The empty database received both checksum-tracked PostgreSQL migrations. Readback confirmed six public tables including the migration ledger, two migrations, the expiry index and enabled append-only leaderboard trigger. Existing local scores/databases were not uploaded.
+
+An actual deployed failure exposed extensionless ESM imports (`ERR_MODULE_NOT_FOUND`) in the existing API. Relative imports in the server dependency graph now have `.js` extensions, and `tsconfig.api.json` checks NodeNext resolution during builds. Plain transpiled Node.js loading and a second staged deployment both passed.
+
+Staged HTTPS checks passed: public challenge/board 200; board cache MISS→HIT; owned run creation and exact replay verification 200; repeated finish idempotent; another owner's access 404; anonymous fresh board 401; unrelated Origin 403; unsupported method 405; owned fresh responses no-store/BYPASS; invoice creation 503 while disabled; mock settlement 404; unauthenticated cron 401 and authenticated cron 200. One synthetic unpublished run was verified in the new database; no invoice, payment or leaderboard entry was created.
+
+Neon requires SSL/TLS at its connection proxy ([security overview](https://neon.com/docs/security/security-overview)); this server does not disable certificate validation. PostgreSQL's internal `ssl` setting alone does not measure the client-to-proxy TLS connection. Database credentials were not revealed or copied into the repository. Local npm audit returned zero known vulnerabilities. This does not establish paid WebSocket settlement or production behaviour under sustained load.
+
 ## Audio and browser evidence
 
 The user confirmed that Safari sound works and that the repeated sound after falling stops; Chrome was reported working. Automated tests cover stalled audio clocks, late promises, visibility changes, sound toggles and idle-output cutoff.
 
-Current browser automation remains unavailable in this environment: Computer Use could not connect, and Playwright's Chrome process exited during startup. Fresh PC/mobile screenshots, phone touch/audio, long tab-return sessions, real browser payment actions and human enjoyment remain separate checks. Historical card-game screenshots are not evidence for the current runner.
+Safari verified the current staged deployment in Japanese: free play reached game over, the result dialog completed replay verification and showed the disabled-payment notice, and the public board displayed its empty-state response. Font and artwork rendered in the current result view. Phone touch/audio, long tab-return sessions, real browser payment actions and human enjoyment remain separate checks. Historical card-game screenshots are not evidence for the current runner.
 
 ## Public-repository contents
 
@@ -60,8 +84,8 @@ The public-repository snapshot must be checked for secrets, unwanted data, broke
 
 ## Still required before enabling public payments
 
-- Configure the intended Vercel project, PostgreSQL, environment variables and migrations.
-- Verify deployed HTTPS free play, replay, persistent records, cache headers, cron/background recovery and the exact receiving account.
+- Resolve Vercel plan eligibility and verify the exact receiving account before enabling paid entries.
+- Observe representative production CPU/memory/database usage; the deployed API and database checks above do not simulate sustained traffic.
 - Verify one real 21-sat payment produces exactly one permanent entry, then reload/late-receipt recovery and two-wallet QR/copy/wallet actions.
 - Complete PC/phone visual, touch, sound and human play checks.
 

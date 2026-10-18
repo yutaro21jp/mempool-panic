@@ -10,6 +10,7 @@ The current game is the Badger courier runner, **block-run-8**. Use the document
 | [COURIER_RUN.md](COURIER_RUN.md) | Authoritative current game rules and replay versions |
 | [SCORE_POSTING.md](SCORE_POSTING.md) | All-time leaderboard, anonymous run ownership, 21-sat payment, recovery and limits |
 | [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) | Single-project Vercel + PostgreSQL setup; production checks still outstanding |
+| [VERCEL_SETUP.ja.md](VERCEL_SETUP.ja.md) | 公開可能な日本語の設定手順。DB接続情報・秘密値は含めない |
 | [VERCEL_COSTS.md](VERCEL_COSTS.md) | Hobby eligibility, request/cache reductions and production usage checks |
 | [ROADMAP.md](ROADMAP.md) | Implemented features and remaining release work |
 | [DESIGN.md](DESIGN.md) | Current visual, controls, learning and audio decisions |

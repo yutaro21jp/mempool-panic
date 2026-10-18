@@ -66,11 +66,11 @@ The receiving address is `yutaro@walletofsatoshi.com`. No wallet secret or recei
 | --- | --- | --- |
 | `npm run dev` | Simulated; no real payment | `.local/arcade.sqlite` |
 | `npm run dev:lightning` | Real WoS invoices at `http://127.0.0.1:5191` | Separate `.local/lightning.sqlite`; local board only |
-| Vercel deployment | Disabled until configured | Server-only PostgreSQL connection |
+| Vercel production | Payments disabled | Production-only Neon PostgreSQL |
 
-The creator Zap is a separate donation; it does not list a score. The score-posting outbox survives reload; an open donation invoice is retained only during the current page session. New score verification must begin within 24 hours of starting the run. Pending-payment polling runs only while its dialog and tab are visible; reopening checks immediately.
+The creator Zap is a separate donation; it does not list a score. The score-posting outbox survives reload; an open donation invoice is retained only during the current page session. New score verification must begin within 24 hours of starting the run. Unverified starts older than 48 hours are reclaimed in bounded batches; verified drafts and all invoice/leaderboard-linked runs are retained. Pending-payment polling runs only while its dialog and tab are visible; reopening checks immediately.
 
-**Production is not configured yet.** Code exists for one Vercel project hosting `dist/` and the Node API, backed by PostgreSQL such as Neon. Uploading static files alone does not enable the leaderboard: the database, migrations and payment environment must also be configured. Cloudflare is not required. A real unpaid invoice has been checked; real paid publication and public deployment remain unverified. See [score/payment details](docs/SCORE_POSTING.md) and [deployment steps](docs/VERCEL_DEPLOYMENT.md).
+**The game is hosted at [mempool-panic.vercel.app](https://mempool-panic.vercel.app).** Vercel serves the static game and Node API; a Neon Free database is connected only to Production, with schema migrations applied. Paid leaderboard entries remain disabled. A real unpaid invoice has been checked locally; real paid publication remains unverified. Cloudflare is not required. See [score/payment details](docs/SCORE_POSTING.md) and [deployment steps](docs/VERCEL_DEPLOYMENT.md).
 
 Vercel Hobby is for non-commercial personal use. Its official guidelines exempt donations, but exchanging 21 sats for leaderboard publication should be treated as commercial use requiring a suitable plan or explicit confirmation from Vercel. No plan or pricing was changed. Static delivery, short public-board CDN caching, deferred replay and visible-dialog-only polling reduce server work without changing gameplay. See [plan eligibility and resource use](docs/VERCEL_COSTS.md).
 
@@ -83,9 +83,9 @@ npm run preview
 npm run social:generate
 ```
 
-`preview` serves the static build, without the score API. Social generation creates the 1200×630 OGP and 1080×1080 square images from the game artwork. Set the eventual `SITE_URL` before public sharing; no public domain has been chosen here.
+`preview` serves the static build, without the score API. Social generation creates the 1200×630 OGP and 1080×1080 square images from the game artwork. Set `SITE_URL` when using a custom public domain; the Vercel project production URL is used by default.
 
-The latest full suite on 2026-10-17 passed **311 tests across 30 files**, TypeScript, the production build and the Node API bundle. This includes regression checks for leaderboard admission and malformed receipt-relay frames. Browser screenshots, phone touch/audio checks, human enjoyment and a real paid leaderboard entry remain separate checks. [Verification record](docs/VERIFICATION.md).
+The latest full suite on 2026-10-18 passed **323 tests across 30 files**, TypeScript, the production build and a plain Node.js API import. The build also checks the API dependency graph using NodeNext module resolution, guarding against missing ESM file extensions. Checks include leaderboard admission, malformed relay frames, unsupported methods and concurrent expired-start cleanup. Browser screenshots, phone touch/audio checks, human enjoyment and a real paid leaderboard entry remain separate checks. [Verification record](docs/VERIFICATION.md).
 
 The game uses TypeScript, Vite, native Canvas and Web Audio. Pure rules live in `src/core/courier.ts` and `src/core/tx-effects.ts`; pages in `src/flow/`; score UI in `src/score/`; the API in `server/` and `api/`; database schemas in `migrations/`. Phaser remains installed for archived prototypes/tests and is absent from the production browser graph.
 
@@ -93,4 +93,4 @@ Use the [current rules](docs/COURIER_RUN.md) for development. Superseded design 
 
 ## Feedback
 
-Report bugs or suggest improvements to the game and lessons in [GitHub Issues](https://github.com/yutaro21jp/mempool-panic/issues). The shared footer links there in both languages. The source repository is [yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic); public game hosting remains to be configured.
+Report bugs or suggest improvements to the game and lessons in [GitHub Issues](https://github.com/yutaro21jp/mempool-panic/issues). The shared footer links there in both languages. The source repository is [yutaro21jp/mempool-panic](https://github.com/yutaro21jp/mempool-panic); the [game is available on Vercel](https://mempool-panic.vercel.app).

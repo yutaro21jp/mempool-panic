@@ -12,8 +12,8 @@ Implemented locally in v0.7.0. Deployment and real paid confirmation are still o
 | What if a name is reused? | A separate run appears; the old record is not overwritten |
 | Does the board reset daily? | No. It ranks all dates and rules versions together |
 | Can another person overwrite my entry? | No update endpoint; published rows reject updates/deletes. Display names themselves are not reserved |
-| Where is the data? | Local SQLite now; the prepared production adapter uses PostgreSQL behind Vercel |
-| Is production working? | Not configured or paid end-to-end verified yet; static hosting alone is insufficient |
+| Where is the data? | Local development uses SQLite; Vercel Production uses a dedicated Neon PostgreSQL database |
+| Is production working? | Static game and a migrated Production-only Neon database are configured; paid entries remain disabled and real settlement is unverified |
 
 ## Player flow
 
@@ -67,7 +67,7 @@ Two independent public relays are queried by default. Reconciliation rotates thr
 
 ## Deployment and remaining checks
 
-The prepared deployment puts the frontend and Node API in one Vercel project. `api/index.ts` handles `/api/*` through a rewrite; PostgreSQL is connected through a Marketplace integration such as Neon. Cloudflare configuration and deployment dependencies have been removed. No live database or deployment has been created by this work. Full instructions: [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md).
+The prepared deployment puts the frontend and Node API in one Vercel project. `api/index.ts` handles `/api/*` through a rewrite; PostgreSQL is connected through a Marketplace integration such as Neon. Cloudflare configuration and deployment dependencies have been removed. The game is deployed to Vercel and Neon Free is connected only to Production, with migrations applied and `PAYMENT_MODE=disabled`. Full instructions: [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md).
 
 PostgreSQL statements bind values separately, and payment publication uses an explicit transaction. Database constraints prevent duplicate invoices/entries; triggers reject updates or deletes of published records. The local SQLite database applies equivalent entry-protection triggers. A migration command uses an advisory lock, checksums and a single transaction; it is never run automatically during a public request.
 
