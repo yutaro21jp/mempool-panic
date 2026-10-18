@@ -1,5 +1,5 @@
 import {afterAll,beforeAll,beforeEach,describe,expect,it,vi} from 'vitest';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {PostgresDatabase,postgresQuery,type SqlPool,type QueryResult} from '../server/postgres';
 import {ScoreApi} from '../server/score-api';
@@ -9,7 +9,8 @@ import {advanceCourier,createCourier} from '../src/core/courier';
 let engine:PGlite,db:PostgresDatabase,api:ScoreApi,now:number;
 const paid=new Set<string>(),owner='1'.repeat(64);
 beforeAll(async()=>{
-  engine=new PGlite();await engine.exec(await readFile('migrations/postgres/0001_scores.sql','utf8'));
+  engine=new PGlite();
+  for(const name of (await readdir('migrations/postgres')).filter(name=>/^\d+.*\.sql$/.test(name)).sort())await engine.exec(await readFile(`migrations/postgres/${name}`,'utf8'));
   // PGlite has one session: hold it for the entire explicit transaction.
   let tail=Promise.resolve();
   const acquire=async()=>{let release!:()=>void;const before=tail;tail=new Promise<void>(r=>{release=r;});await before;return release;};
@@ -40,6 +41,30 @@ async function invoice(clientId='a'.repeat(32)){
   expect(response.status).toBe(200);return response.body;
 }
 describe('PostgreSQL score storage and Vercel request boundary',()=>{
+  it('rejects rewritten unsupported methods before any PostgreSQL rate write',async()=>{
+    const rate=vi.spyOn(api.store,'rate'),handler=vercelHandler(api,{});
+    try {
+      for(const method of ['PATCH','X-AUDIT-0','X-AUDIT-1'])expect((await handler(new Request('https://arcade.example/api?_route=runs/start',{method,headers:{Authorization:`Bearer ${owner}`}}))).status).toBe(405);
+      expect(rate).not.toHaveBeenCalled();
+      expect((await db.prepare('SELECT COUNT(*) AS count FROM rate_limits').first<{count:number}>())?.count).toBe(0);
+    }finally{rate.mockRestore();}
+  });
+  it('prunes only expired abandoned PostgreSQL runs, in bounded batches, with payments disabled',async()=>{
+    const paidInvoice=await invoice();paid.add(paidInvoice.id);await call(`/api/payments/status?invoiceId=${paidInvoice.id}`);
+    now+=3*86400000;
+    await db.prepare("WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM seq WHERE n<512) INSERT INTO runs(id,owner_hash,client_id,date,rules,seed,started_at) SELECT 'old-'||n,'owner','old-'||n,'2026-10-17','block-run-8',42,? FROM seq").bind(now-3*86400000).run();
+    for(const [id,status,age] of [['draft','verified',3*86400000],['active','started',86400000],['boundary','started',2*86400000],['linked','started',3*86400000]] as const)
+      await db.prepare('INSERT INTO runs(id,owner_hash,client_id,date,rules,seed,started_at,status) VALUES(?,?,?,?,?,?,?,?)').bind(id,'owner',id,'2026-10-17','block-run-8',42,now-age,status).run();
+    await db.prepare("INSERT INTO invoices(id,run_id,nickname,amount,mode,status,created_at,expires_at) VALUES('legacy','linked','legacy',21,'wos','failed',?,?)").bind(now,now).run();
+    api=new ScoreApi(db,undefined,{now:()=>now});
+    expect(await api.store.pruneStartedRuns(now-2*86400000)).toBe(512);
+    expect(await api.store.pruneStartedRuns(now-2*86400000)).toBe(1);
+    expect(await api.store.pruneStartedRuns(now-2*86400000)).toBe(0);
+    for(const id of ['draft','active','boundary','linked',paidInvoice.runId])expect(await api.store.run(id)).not.toBeNull();
+    await api.sweep();expect((await call('/api/leaderboard')).body.entries).toHaveLength(1);
+    now+=1;await api.sweep();expect(await api.store.run('boundary')).toBeNull();
+    for(const id of ['draft','active','linked',paidInvoice.runId])expect(await api.store.run(id)).not.toBeNull();
+  });
   it('admits exactly the budget under concurrent PostgreSQL rate checks without growing rejected counters',async()=>{
     const accepted=await Promise.all(Array.from({length:16},()=>api.store.rate('same-minute',now,8)));
     expect(accepted.filter(Boolean)).toHaveLength(8);

@@ -1,6 +1,6 @@
 import { BALANCED_COURIER_RULES, COURIER_RULES, LEGACY_COURIER_RULES, SPARSE_COURIER_RULES, replayCourier, type CourierRules } from '../src/core/courier';
 import { MAX_EVENTS, MAX_VERIFIED_MS, SCORE_PRICE_SATS, runContext, type InvoiceView, type LeaderboardEntry, type VerifiedScore } from '../src/score/contracts';
-import { Store, type Database, type InvoiceRow, type RunRow } from './db';
+import { RUN_CLEANUP_BATCH, Store, type Database, type InvoiceRow, type RunRow } from './db';
 import type { PaymentProvider } from './payments';
 
 class ApiError extends Error { constructor(readonly status: number, readonly code: string) { super(code); } }
@@ -18,30 +18,34 @@ const scoreView = (run: RunRow): VerifiedScore => ({ runId:run.id, date:run.date
 
 export class ScoreApi {
   readonly store: Store;
+  private nextRunCleanup=0;
+  private runCleanup?:Promise<void>;
   constructor(db: Database, private readonly provider?: PaymentProvider, private readonly options: {
     now?: ()=>number; origins?: string[]; allowMockSettlement?: boolean; local?: boolean;
   } = {}) { this.store = new Store(db); }
   private now() { return this.options.now?.() ?? Date.now(); }
   private environment() {return {paymentMode:this.provider?.mode ?? 'disabled',...(this.options.local?{local:true}:{})};}
-  private async rateLimit(ip:string,method:string):Promise<void> {
+  private async rateLimit(ip:string,method:'GET'|'POST'):Promise<void> {
     const now=this.now(),bucket=Math.floor(now/60000);
     if(!await this.store.rate(`${await digest(ip)}:${bucket}:${method}`,now,method==='GET'?120:60))fail(429,'RATE_LIMITED');
   }
   async fetch(request: Request, ip = 'local'): Promise<Response> {
+    const method=request.method;
     const origin = request.headers.get('Origin'), url = new URL(request.url);
     const allowed = !origin || origin === url.origin || this.options.origins?.includes(origin);
     const headers = new Headers({ 'Content-Type':'application/json', 'Cache-Control':'no-store', 'Vary':'Origin', 'X-Content-Type-Options':'nosniff' });
     if (origin && allowed) { headers.set('Access-Control-Allow-Origin',origin); headers.set('Access-Control-Allow-Headers','Authorization,Content-Type'); headers.set('Access-Control-Allow-Methods','GET,POST,OPTIONS'); }
     try {
       if (!allowed) fail(403,'ORIGIN_DENIED');
-      if (request.method === 'OPTIONS') return new Response(null,{status:204,headers});
-      if (request.method === 'GET' && url.pathname === '/api/challenge') {
+      if(method!=='GET' && method!=='POST' && method!=='OPTIONS') {headers.set('Allow','GET, POST, OPTIONS');return fail(405,'METHOD_NOT_ALLOWED');}
+      if (method === 'OPTIONS') return new Response(null,{status:204,headers});
+      if (method === 'GET' && url.pathname === '/api/challenge') {
         cachePublic(headers,request);
         return Response.json({ ...runContext(new Date(this.now()).toISOString().slice(0,10)), ...this.environment() },{headers});
       }
-      if (request.method === 'GET' && url.pathname === '/api/leaderboard' && url.searchParams.get('fresh')!=='1') {
+      if (method === 'GET' && url.pathname === '/api/leaderboard' && url.searchParams.get('fresh')!=='1') {
         // Cache misses and Authorization-bearing public reads share the owned GET budget.
-        await this.rateLimit(ip,request.method);
+        await this.rateLimit(ip,method);
         const entries = await this.board();
         cachePublic(headers,request);
         return Response.json({ scope:'all-time', entries, environment:this.environment() },{headers});
@@ -49,9 +53,9 @@ export class ScoreApi {
       const token = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
       if (!token) fail(401,'AUTH_REQUIRED');
       const owner = await digest(token!);
-      await this.rateLimit(ip,request.method);
+      await this.rateLimit(ip,method);
       let body: Record<string,unknown> = {};
-      if (request.method === 'POST') {
+      if (method === 'POST') {
         if (!request.headers.get('Content-Type')?.startsWith('application/json')) fail(415,'JSON_REQUIRED');
         const reader=request.body?.getReader();const chunks:Uint8Array[]=[];let size=0;
         if(reader)while(true){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.byteLength;if(size>750000){await reader.cancel();fail(413,'TOO_LARGE');}chunks.push(chunk.value);}
@@ -61,12 +65,12 @@ export class ScoreApi {
         if (!body || Array.isArray(body) || typeof body!=='object') fail(400,'INVALID_JSON');
       }
       let result: unknown;
-      if (request.method === 'POST' && url.pathname === '/api/runs/start') result = await this.start(owner,body);
-      else if (request.method === 'POST' && url.pathname === '/api/runs/finish') result = await this.finish(owner,body);
-      else if (request.method === 'POST' && url.pathname === '/api/payments/invoice') result = await this.invoice(owner,body);
-      else if (request.method === 'GET' && url.pathname === '/api/payments/status') result = await this.status(owner,url.searchParams.get('invoiceId') ?? '');
-      else if (request.method === 'GET' && url.pathname === '/api/leaderboard') result = {scope:'all-time',entries:await this.board(),environment:this.environment()};
-      else if (request.method === 'POST' && url.pathname === '/api/dev/settle') {
+      if (method === 'POST' && url.pathname === '/api/runs/start') result = await this.start(owner,body);
+      else if (method === 'POST' && url.pathname === '/api/runs/finish') result = await this.finish(owner,body);
+      else if (method === 'POST' && url.pathname === '/api/payments/invoice') result = await this.invoice(owner,body);
+      else if (method === 'GET' && url.pathname === '/api/payments/status') result = await this.status(owner,url.searchParams.get('invoiceId') ?? '');
+      else if (method === 'GET' && url.pathname === '/api/leaderboard') result = {scope:'all-time',entries:await this.board(),environment:this.environment()};
+      else if (method === 'POST' && url.pathname === '/api/dev/settle') {
         if (!this.options.allowMockSettlement || this.provider?.mode!=='mock') fail(404,'NOT_FOUND');
         const invoice = await this.ownedInvoice(owner,String(body.invoiceId ?? ''));
         if (invoice.expires_at<=this.now()) fail(409,'INVOICE_EXPIRED');
@@ -88,6 +92,7 @@ export class ScoreApi {
     if (typeof body.clientId!=='string' || !/^[a-f0-9]{32}$/.test(body.clientId)) fail(400,'INVALID_CLIENT_ID');
     if (body.rulesVersion !== undefined && body.rulesVersion !== COURIER_RULES) fail(400,'INVALID_RULES');
     if (body.effectSeed !== undefined && (!Number.isSafeInteger(body.effectSeed) || (body.effectSeed as number) < 0 || (body.effectSeed as number) > 0xffffffff)) fail(400,'INVALID_EFFECT_SEED');
+    await this.cleanupRuns();
     const context = runContext(new Date(this.now()).toISOString().slice(0,10));
     // The browser may propose its cryptographic seed so free play never waits
     // for a network round trip. It is immutable once bound to this run ID.
@@ -159,7 +164,20 @@ export class ScoreApi {
       await this.store.write('UPDATE invoices SET last_checked_at=? WHERE id=?',this.now(),invoice.id);
     }
   }
+  private async cleanupRuns(force=false) {
+    // Recheck the cooldown after an in-flight batch: concurrent starts must
+    // continue draining a full batch instead of all skipping a slow deletion.
+    while(this.runCleanup)await this.runCleanup;
+    const now=this.now();if(!force && now<this.nextRunCleanup)return;
+    // The extra day is a grace period beyond the 24-hour finish window.
+    const work=this.store.pruneStartedRuns(now-2*86400000).then(count=>{
+      this.nextRunCleanup=count>=RUN_CLEANUP_BATCH?0:this.now()+60000;
+    }).catch(error=>{this.nextRunCleanup=0;throw error;});
+    this.runCleanup=work;
+    try{await work;}finally{if(this.runCleanup===work)this.runCleanup=undefined;}
+  }
   async sweep() {
+    await this.cleanupRuns(true);
     const invoices = await this.store.all<InvoiceRow>("SELECT * FROM invoices WHERE status IN ('pending','expired') AND created_at>? ORDER BY last_checked_at,created_at,id LIMIT 20",this.now()-7*86400000);
     await Promise.allSettled(invoices.map(invoice=>this.reconcile(invoice)));
     await this.store.write('DELETE FROM rate_limits WHERE expires_at<?',this.now());

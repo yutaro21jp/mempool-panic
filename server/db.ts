@@ -1,4 +1,5 @@
 export type SqlValue = string | number | null;
+export const RUN_CLEANUP_BATCH = 512;
 export interface Statement {
   bind(...values: SqlValue[]): Statement;
   first<T>(): Promise<T | null>;
@@ -35,5 +36,10 @@ export class Store {
   async rate(key: string, now: number, limit: number) {
     const row = await this.one<{ count: number }>('INSERT INTO rate_limits(key,count,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=rate_limits.count+1 WHERE rate_limits.count<? RETURNING count', key, now+120000, limit);
     return row!==null && row.count<=limit;
+  }
+  async pruneStartedRuns(cutoff:number) {
+    const eligible="status='started' AND started_at<? AND NOT EXISTS(SELECT 1 FROM invoices WHERE run_id=runs.id) AND NOT EXISTS(SELECT 1 FROM leaderboard_entries WHERE run_id=runs.id)";
+    const result=await this.write(`DELETE FROM runs WHERE id IN(SELECT id FROM runs WHERE ${eligible} ORDER BY started_at,id LIMIT ${RUN_CLEANUP_BATCH}) AND ${eligible}`,cutoff,cutoff);
+    return result.meta?.changes ?? 0;
   }
 }

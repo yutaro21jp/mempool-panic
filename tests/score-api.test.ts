@@ -42,6 +42,62 @@ beforeEach(async()=>{
 });
 afterEach(async()=>{vi.restoreAllMocks();await rm(dir,{recursive:true,force:true});});
 describe('verified all-time scores and optional payment API',()=>{
+  it('rejects unsupported methods before allocating rate state while preserving OPTIONS and public GET',async()=>{
+    const rate=vi.spyOn(api.store,'rate');
+    for(const method of ['PUT','PATCH','DELETE','HEAD','X-AUDIT-0','X-AUDIT-1','x-audit-lower']){
+      const response=await api.fetch(new Request('http://localhost/api/runs/start',{method,headers:{Authorization:`Bearer ${owner}`}}));
+      expect(response.status).toBe(405);expect(response.headers.get('Allow')).toBe('GET, POST, OPTIONS');expect(response.headers.get('Cache-Control')).toBe('no-store');
+    }
+    expect(rate).not.toHaveBeenCalled();
+    expect((await store.one<{count:number}>('SELECT COUNT(*) AS count FROM rate_limits'))?.count).toBe(0);
+    expect((await api.fetch(new Request('http://localhost/api/runs/start',{method:'OPTIONS',headers:{Origin:'http://localhost'}}))).status).toBe(204);
+    expect(rate).not.toHaveBeenCalled();
+    expect((await api.fetch(new Request('http://localhost/api/leaderboard'))).status).toBe(200);
+  });
+  it('reclaims only expired abandoned starts even with payments disabled, and limits ordinary cleanup frequency',async()=>{
+    const posted=await verified();
+    const paid=(await call('/api/payments/invoice',{runId:posted.ticket.id,nickname:'permanent'})).body;
+    await call('/api/dev/settle',{invoiceId:paid.id});
+    const draft=await verified('b'.repeat(32));
+    const abandoned=(await call('/api/runs/start',{clientId:'c'.repeat(32)})).body;
+    now+=3*86400000;
+    // Preserve starts still inside the finish window and the full retention grace.
+    for(const [id,age] of [['finish-boundary',86400000],['cleanup-boundary',2*86400000]] as const)
+      await store.write('INSERT INTO runs(id,owner_hash,client_id,date,rules,seed,started_at) VALUES(?,?,?,?,?,?,?)',id,'owner',id,'2026-10-17',COURIER_RULES,42,now-age);
+    // Protect any invoice-linked legacy state as well, including a creating invoice.
+    await store.write("INSERT INTO runs(id,owner_hash,client_id,date,rules,seed,started_at) VALUES('linked','owner','linked','2026-10-17',?,42,?)",COURIER_RULES,now-3*86400000);
+    await store.write("INSERT INTO invoices(id,run_id,nickname,amount,mode,status,created_at,expires_at) VALUES('legacy','linked','legacy',21,'mock','creating',?,?)",now,now+300000);
+    api=new ScoreApi(db,undefined,{now:()=>now});const prune=vi.spyOn(api.store,'pruneStartedRuns');
+    expect((await call('/api/runs/start',{clientId:'d'.repeat(32)})).status).toBe(200);
+    expect(await store.run(abandoned.id)).toBeNull();
+    for(const id of [posted.ticket.id,draft.ticket.id,'finish-boundary','cleanup-boundary','linked'])expect(await store.run(id)).not.toBeNull();
+    expect((await call('/api/leaderboard')).body.entries).toHaveLength(1);
+    await call('/api/runs/start',{clientId:'e'.repeat(32)});expect(prune).toHaveBeenCalledTimes(1);
+    now+=60001;await call('/api/runs/start',{clientId:'f'.repeat(32)});expect(prune).toHaveBeenCalledTimes(2);
+    expect(await store.run('cleanup-boundary')).toBeNull();
+    await api.sweep();expect(await store.run(draft.ticket.id)).not.toBeNull();
+  });
+  it('bounds each SQLite abandoned-run cleanup batch and drains the remaining backlog',async()=>{
+    await store.write("WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM seq WHERE n<512) INSERT INTO runs(id,owner_hash,client_id,date,rules,seed,started_at) SELECT 'old-'||n,'owner','old-'||n,'2026-10-17',?,42,? FROM seq",COURIER_RULES,now-3*86400000);
+    expect(await store.pruneStartedRuns(now-2*86400000)).toBe(512);
+    expect((await store.one<{count:number}>('SELECT COUNT(*) AS count FROM runs'))?.count).toBe(1);
+    expect(await store.pruneStartedRuns(now-2*86400000)).toBe(1);
+    expect(await store.pruneStartedRuns(now-2*86400000)).toBe(0);
+  });
+  it('keeps concurrent starts draining a backlog when an earlier deletion is slow',async()=>{
+    await store.write("WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM seq WHERE n<512) INSERT INTO runs(id,owner_hash,client_id,date,rules,seed,started_at) SELECT 'old-'||n,'owner','old-'||n,'2026-10-17',?,42,? FROM seq",COURIER_RULES,now-3*86400000);
+    let release!:()=>void,entered!:()=>void,admitted!:()=>void;
+    const blocked=new Promise<void>(r=>{release=r;}),deleting=new Promise<void>(r=>{entered=r;}),secondAdmitted=new Promise<void>(r=>{admitted=r;});
+    const originalPrune=api.store.pruneStartedRuns.bind(api.store),originalRate=api.store.rate.bind(api.store);
+    const prune=vi.spyOn(api.store,'pruneStartedRuns').mockImplementationOnce(async cutoff=>{entered();await blocked;return originalPrune(cutoff);});
+    let admissions=0;vi.spyOn(api.store,'rate').mockImplementation(async(...args)=>{const result=await originalRate(...args);if(++admissions===2)admitted();return result;});
+    const first=call('/api/runs/start',{clientId:'a'.repeat(32)});await deleting;
+    const second=call('/api/runs/start',{clientId:'b'.repeat(32)});await secondAdmitted;
+    await new Promise<void>(resolve=>setImmediate(resolve));release();
+    expect((await Promise.all([first,second])).map(result=>result.status)).toEqual([200,200]);
+    expect(prune).toHaveBeenCalledTimes(2);
+    expect((await store.one<{count:number}>("SELECT COUNT(*) AS count FROM runs WHERE id LIKE 'old-%'"))?.count).toBe(0);
+  });
   it('admits exactly the budget under concurrent SQLite rate checks without growing rejected counters',async()=>{
     const accepted=await Promise.all(Array.from({length:16},()=>store.rate('same-minute',now,8)));
     expect(accepted.filter(Boolean)).toHaveLength(8);
