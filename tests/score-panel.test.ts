@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScorePanel } from '../src/score/panel';
-import { runContext, type InvoiceView, type ScoreResult, type VerifiedScore } from '../src/score/contracts';
+import { runContext, type InvoiceView, type LeaderboardResponse, type ScoreResult, type VerifiedScore } from '../src/score/contracts';
 
 vi.mock('qrcode',()=>({default:{toDataURL:vi.fn().mockResolvedValue('data:image/png;base64,AA==')}}));
 let panel:ScorePanel,host:HTMLElement;
@@ -38,6 +38,29 @@ describe('score submission popup',()=>{
     const create=vi.spyOn(panel.client,'invoice');panel.offer(result);click('open');await flush();
     expect(document.querySelector('form')).toBeNull();expect(create).not.toHaveBeenCalled();
     click('retry');await flush();expect(panel.client.verify).toHaveBeenCalledTimes(2);expect(document.querySelector('form')).not.toBeNull();
+  });
+  it('uses the shared public leaderboard before a score is posted',async()=>{
+    panel.offer(result);click('board');await flush();
+    expect(panel.client.board).toHaveBeenCalledWith(false);
+    expect(panel.client.verify).not.toHaveBeenCalled();
+    click('close');click('open');await flush();
+    vi.spyOn(panel.client,'invoice').mockResolvedValue({...invoice});submit('A');await flush();
+    click('board');await flush();
+    expect(panel.client.board).toHaveBeenLastCalledWith(false);
+  });
+  it('keeps a paid fresh board visible when an older public read finishes later',async()=>{
+    panel.offer(result);click('open');await flush();
+    vi.spyOn(panel.client,'invoice').mockResolvedValue({...invoice});submit('A');await flush();
+    let resolve!:(value:LeaderboardResponse)=>void;
+    vi.mocked(panel.client.board).mockImplementationOnce(()=>new Promise(done=>{resolve=done;}));
+    click('board');expect(panel.client.board).toHaveBeenLastCalledWith(false);
+    vi.spyOn(panel.client,'status').mockResolvedValue({...invoice,status:'posted',rank:1});
+    click('open');await flush();
+    vi.mocked(panel.client.board).mockResolvedValue({entries:[{rank:1,nickname:'あ',score:4,postedAt:1,runId:'run-1'}]});
+    click('board');await flush();expect(panel.client.board).toHaveBeenLastCalledWith(true);
+    expect(document.querySelector('tr[aria-current=true]')?.textContent).toContain('あ');
+    resolve({entries:[]});await flush();
+    expect(document.querySelector('tr[aria-current=true]')?.textContent).toContain('あ');
   });
   it('polls only an open visible payment popup, resumes immediately and reads the fresh board after payment',async()=>{
     vi.useFakeTimers();panel.offer(result);click('open');await flush();

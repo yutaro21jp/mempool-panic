@@ -40,6 +40,12 @@ async function invoice(clientId='a'.repeat(32)){
   expect(response.status).toBe(200);return response.body;
 }
 describe('PostgreSQL score storage and Vercel request boundary',()=>{
+  it('admits exactly the budget under concurrent PostgreSQL rate checks without growing rejected counters',async()=>{
+    const accepted=await Promise.all(Array.from({length:16},()=>api.store.rate('same-minute',now,8)));
+    expect(accepted.filter(Boolean)).toHaveLength(8);
+    expect((await db.prepare('SELECT count FROM rate_limits WHERE key=?').bind('same-minute').first<{count:number}>())?.count).toBe(8);
+    expect(await api.store.rate('next-minute',now+60000,8)).toBe(true);
+  });
   it('binds hostile values and does not replace question marks inside SQL literals',async()=>{
     expect(postgresQuery("SELECT '?' AS label, ? AS value -- ?\n",["'; DROP TABLE runs; --"]).text).toBe("SELECT '?' AS label, $1 AS value -- ?\n");
     const row=await db.prepare("SELECT '?' AS label, ?::text AS value").bind("'; DROP TABLE runs; --").first<{label:string;value:string}>();

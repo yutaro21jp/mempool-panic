@@ -42,6 +42,12 @@ beforeEach(async()=>{
 });
 afterEach(async()=>{vi.restoreAllMocks();await rm(dir,{recursive:true,force:true});});
 describe('verified all-time scores and optional payment API',()=>{
+  it('admits exactly the budget under concurrent SQLite rate checks without growing rejected counters',async()=>{
+    const accepted=await Promise.all(Array.from({length:16},()=>store.rate('same-minute',now,8)));
+    expect(accepted.filter(Boolean)).toHaveLength(8);
+    expect((await store.one<{count:number}>('SELECT count FROM rate_limits WHERE key=?','same-minute'))?.count).toBe(8);
+    expect(await store.rate('next-minute',now+60000,8)).toBe(true);
+  });
   it.each([undefined,'unrelated',`Bearer ${owner}`,`Bearer ${other}`])('limits origin leaderboard reads with Authorization %s before reading entries',async authorization=>{
     const ip='203.0.113.7',headers=new Headers();
     if(authorization!==undefined)headers.set('Authorization',authorization);

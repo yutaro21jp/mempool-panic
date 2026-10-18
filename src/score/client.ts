@@ -10,6 +10,7 @@ export class ScoreClient {
   readonly token: string;
   readonly outbox: SavedPost[]=[];
   storageAvailable=true;
+  private readonly reads=new Map<string,Promise<unknown>>();
   private readonly base = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/,'') ?? '';
   constructor() {
     let token=randomHex(32);
@@ -22,7 +23,15 @@ export class ScoreClient {
     } catch { this.storageAvailable=false; }
     this.token=token;
   }
-  async request<T>(path: string, body?: unknown): Promise<T> {
+  request<T>(path: string, body?: unknown): Promise<T> {
+    if(body!==undefined)return this.send<T>(path,body);
+    const pending=this.reads.get(path);if(pending)return pending as Promise<T>;
+    // Share only overlapping reads. A later status/fresh read always hits the network.
+    const work=this.send<T>(path);this.reads.set(path,work);
+    const forget=()=>{this.reads.delete(path);};void work.then(forget,forget);
+    return work;
+  }
+  private async send<T>(path: string, body?: unknown): Promise<T> {
     const publicRead=body===undefined && ['/api/leaderboard','/api/challenge'].includes(path);
     const response=await fetch(`${this.base}${path}`,{method:body===undefined?'GET':'POST',headers:{...(publicRead?{}:{Authorization:`Bearer ${this.token}`}),...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(12000)});
     const result=await response.json(); if(!response.ok) throw new Error(result.error ?? 'NETWORK_ERROR'); return result as T;

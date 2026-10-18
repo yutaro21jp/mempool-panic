@@ -20,7 +20,7 @@ beforeEach(()=>{
 afterEach(()=>{dialog.destroy();Reflect.deleteProperty(HTMLDialogElement.prototype,'showModal');Reflect.deleteProperty(HTMLDialogElement.prototype,'close');vi.restoreAllMocks();});
 describe('arcade Zap dialog',()=>{
   it('uses the usual yutaro icon, does not issue an invoice on opening, and updates the selected preset',async()=>{
-    await flush();expect(document.querySelector('.donation-avatar')?.getAttribute('src')).toBe('/art/yutaro.webp');
+    await flush();expect(document.querySelector('.donation-avatar')?.getAttribute('src')).toMatch(/^\/(?:src\/)?assets\/yutaro(?:-[\w-]+)?\.webp$/);
     expect(service.create).not.toHaveBeenCalled();
     expect(document.querySelector('details')?.hasAttribute('open')).toBe(false);
     document.querySelector<HTMLButtonElement>('[data-amount="69"]')!.click();

@@ -9,7 +9,7 @@ Checked against the installed packages and `package-lock.json` on 2026-10-17. Th
 | Press Start 2P | `@fontsource/press-start-2p` 5.3.0 | Copyright 2012 The Press Start 2P Project Authors; [SIL OFL 1.1](public/licenses/press-start-2p-OFL.txt) |
 | DotGothic16 | Local Japanese action-label subset | Copyright 2020 The DotGothic16 Project Authors; [SIL OFL 1.1](public/licenses/dotgothic16-OFL.txt) |
 
-DotGothic16 was supplied through Google Fonts and is stored in `public/fonts/dotgothic16-buttons.ttf`, with its requested glyph manifest beside it. English font files are bundled through Fontsource. Players do not request a font CDN. The social-image generator also uses the local Press Start 2P font.
+DotGothic16 was supplied through Google Fonts and is stored in `src/assets/dotgothic16-buttons.ttf`, with its requested glyph manifest beside it. English font files are bundled through Fontsource. Players do not request a font CDN. The social-image generator also uses the local Press Start 2P font.
 
 ## Application libraries
 
@@ -34,7 +34,7 @@ The creator-Zap protocol flow in `src/donate/zap.ts` adapts yutaro.me's patched 
 ## Artwork and audio
 
 - **Badger:** `public/art/badger-courier-v1.png` was generated with image_gen using the user's cartoon and plush references. The reference photos are not shipped. [Generation prompt and provenance](docs/BADGER_ASSET.md). This provenance record does not establish ownership of the reference character.
-- **Creator avatar:** the user-requested existing `yutaro.me/images/yutaro.webp`, stored as `public/art/yutaro.webp`. It is the creator's profile image, not a stock game asset.
+- **Creator avatar:** the user-requested existing `yutaro.me/images/yutaro.webp`, stored as `src/assets/yutaro.webp`. It is the creator's profile image, not a stock game asset.
 - **Blocks, TX envelopes, icons, diagrams and eight city landmarks:** original code-drawn geometry. Landmark reference photographs are not included. The mempool.space block layout informed the visual direction; its screenshots or code are not bundled as game artwork.
 - **Social images:** generated from the same game artwork and fonts by `scripts/generate-social.mjs`.
 - **Sound effects and BGM:** original Web Audio synthesis and the project's eight-bar melody/accompaniment. No third-party music recording or sound-effect file is bundled.

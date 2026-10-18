@@ -8,7 +8,7 @@ export interface Statement {
 export interface Database { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }
 export interface RunRow {
   id: string; owner_hash: string; client_id: string; date: string; rules: string; seed: number;
-  started_at: number; status: string; finish_hash: string | null; events_json: string | null;
+  started_at: number; status: string; finish_hash: string | null;
   end_ms: number | null; score: number | null; delivered: number | null; bonus: number | null;
 }
 export interface InvoiceRow {
@@ -22,7 +22,8 @@ export class Store {
   one<T>(sql: string, ...values: SqlValue[]) { return this.db.prepare(sql).bind(...values).first<T>(); }
   all<T>(sql: string, ...values: SqlValue[]) { return this.db.prepare(sql).bind(...values).all<T>().then(r=>r.results); }
   write(sql: string, ...values: SqlValue[]) { return this.db.prepare(sql).bind(...values).run(); }
-  run(id: string) { return this.one<RunRow>('SELECT * FROM runs WHERE id=?', id); }
+  // Payment/status reads need the verified totals, not the stored replay log.
+  run(id: string) { return this.one<RunRow>('SELECT id,owner_hash,client_id,date,rules,seed,started_at,status,finish_hash,end_ms,score,delivered,bonus FROM runs WHERE id=?', id); }
   invoice(id: string) { return this.one<InvoiceRow>('SELECT * FROM invoices WHERE id=?', id); }
   async publish(invoice: InvoiceRow, now: number) {
     // One transaction: confirmed payment and its entry are committed together.
@@ -32,8 +33,7 @@ export class Store {
     ]);
   }
   async rate(key: string, now: number, limit: number) {
-    await this.write('INSERT INTO rate_limits(key,count,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=rate_limits.count+1', key, now+120000);
-    const row = await this.one<{ count: number }>('SELECT count FROM rate_limits WHERE key=?', key);
-    return row!.count <= limit;
+    const row = await this.one<{ count: number }>('INSERT INTO rate_limits(key,count,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=rate_limits.count+1 WHERE rate_limits.count<? RETURNING count', key, now+120000, limit);
+    return row!==null && row.count<=limit;
   }
 }

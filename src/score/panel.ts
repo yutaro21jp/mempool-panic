@@ -26,6 +26,7 @@ export class ScorePanel {
   private qr=new Map<string,string>();
   private qrPending=new Set<string>();
   private list='';
+  private boardRead=0;
   constructor() {
     this.selected=this.client.outbox.find(p=>p.invoice && p.invoice.status!=='posted');
     document.addEventListener('visibilitychange',()=>{
@@ -112,11 +113,11 @@ export class ScorePanel {
   }
   private async loadBoard() {
     const runId=this.selected?.result.ticket.id;if(!runId)return;
-    let entries;
-    try { entries=(await this.client.board(true)).entries; }
-    catch { if(this.selected?.result.ticket.id===runId)this.list=`<p>${scoreCopy(this.language).boardError}</p>`; }
-    if(this.selected?.result.ticket.id!==runId || this.destroyed)return;
-    if(entries)this.list=leaderboardView(entries,this.language,this.selected?.result.ticket.id);
+    const read=++this.boardRead;let content;
+    try { const {entries}=await this.client.board(this.selected?.invoice?.status==='posted');content=leaderboardView(entries,this.language,runId); }
+    catch { content=`<p>${scoreCopy(this.language).boardError}</p>`; }
+    if(read!==this.boardRead || this.selected?.result.ticket.id!==runId || this.destroyed)return;
+    this.list=content;
     const board=this.dialog?.querySelector('.score-board-content');if(board)board.innerHTML=this.list;
   }
   private render() {

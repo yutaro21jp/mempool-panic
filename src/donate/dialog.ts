@@ -2,6 +2,7 @@ import type {RunLanguage} from '../flow/copy';
 import {arcadeIcon} from '../flow/buttons';
 import {donationCopy} from './copy';
 import {DONATION_NPUB} from './recipient';
+import avatarUrl from '../assets/yutaro.webp';
 import type {DonationInvoice,ZapProfile,ZapService} from './zap';
 const escape=(v:unknown)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 type Phase='loading'|'amount'|'creating'|'invoice'|'success'|'error';
@@ -98,7 +99,7 @@ export class DonationDialog {
   }
   private render(){
     if(this.destroyed)return;const t=this.t,invoice=this.invoice,profile=this.profile;
-    let body=`<div class="donation-recipient"><img class="donation-avatar" src="/art/yutaro.webp" alt="yutaro" width="48" height="48"><div><span>${t.recipient}</span><a href="https://yutaro.me" target="_blank" rel="noopener noreferrer">yutaro ↗</a></div><small title="${DONATION_NPUB}">${DONATION_NPUB.slice(0,10)}…${DONATION_NPUB.slice(-6)}</small></div>`;
+    let body=`<div class="donation-recipient"><img class="donation-avatar" src="${avatarUrl}" alt="yutaro" width="48" height="48"><div><span>${t.recipient}</span><a href="https://yutaro.me" target="_blank" rel="noopener noreferrer">yutaro ↗</a></div><small title="${DONATION_NPUB}">${DONATION_NPUB.slice(0,10)}…${DONATION_NPUB.slice(-6)}</small></div>`;
     if(this.phase==='loading')body+=`<p role="status">${t.loading}</p>`;
     else if(this.phase==='error')body+=`<p role="status">${t.error}</p><button class="secondary-button" data-zap="retry">${t.retry}</button>`;
     else if(this.phase==='success')body+=`<div class="donation-thanks"><span aria-hidden="true">${arcadeIcon('star')}</span><h3>${t.success}</h3><p>${t.thanks}</p><strong>${invoice?.amountSats.toLocaleString('en-US')} SATS</strong></div><button class="primary-button arcade-button" data-zap="close">${t.done}</button>`;
