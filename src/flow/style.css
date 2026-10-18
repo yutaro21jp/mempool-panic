@@ -286,8 +286,14 @@ html.score-dialog-open { overflow: hidden; }
 .payment-price { display: block; margin: var(--space-3) 0; font-size: var(--type-base); color: var(--color-text); }
 .payment-qr { display: block; width: 240px; height: auto; max-width: 100%; margin: var(--space-4) auto; image-rendering: pixelated; }
 .score-dialog textarea { display: block; width: 100%; min-height: 70px; resize: vertical; padding: var(--space-2); border: 1px solid var(--color-line); font: var(--type-xs)/1.6 var(--font-mono); color: var(--color-muted); background: var(--color-screen); overflow-wrap: anywhere; }
-.payment-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
-.payment-actions a { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.payment-actions { display: grid; gap: var(--space-2); margin: var(--space-4) 0 var(--space-2); }
+.payment-wallet { width: 100%; min-height: var(--payment-action-height); }
+.payment-wallet .arcade-button-label { flex: initial; }
+.payment-tools { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--space-2); }
+.payment-tool { min-width: 0; min-height: var(--payment-tool-height); gap: var(--space-2); padding: var(--space-2) var(--space-1); color: var(--color-muted); font-family: var(--font-reading); font-size: var(--type-payment-tool); line-height: 1.6; }
+.payment-tool:hover { color: var(--color-cyan); background: var(--color-screen); }
+.payment-tool .arcade-button-icon { width: var(--payment-tool-icon); height: var(--payment-tool-icon); flex-basis: var(--payment-tool-icon); color: var(--color-cyan); }
+.payment-tools-single { grid-template-columns: 1fr; margin-top: var(--space-3); }
 .score-dialog-body > .secondary-button { margin: var(--space-2) var(--space-2) 0 0; }
 .post-recovery, .score-board { border-top: 1px solid var(--color-line); margin-top: var(--space-5); padding-top: var(--space-3); }
 .post-recovery h3 { font-size: var(--type-sm); color: var(--color-muted); font-weight: normal; }

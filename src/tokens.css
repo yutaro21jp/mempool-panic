@@ -93,6 +93,10 @@
   --type-action: 0.75rem;
   --type-action-ja: 1rem;
   --type-action-post: 0.625rem;
+  --payment-action-height: 56px;
+  --payment-tool-height: 44px;
+  --payment-tool-icon: 16px;
+  --type-payment-tool: clamp(0.75rem, 3.6vw, 0.875rem);
   --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --font-reading: 'SFMono-Regular', Consolas, 'Liberation Mono', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, sans-serif;
   --color-practice: #71d5e4;

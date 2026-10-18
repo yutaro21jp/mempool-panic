@@ -107,7 +107,7 @@ export class ScorePanel {
       finally { if(this.selected===post){this.busy='';this.render();} }return;
     }
     if(action==='copy' && post?.invoice?.bolt11) {
-      try { await navigator.clipboard.writeText(post.invoice.bolt11);target.textContent=scoreCopy(this.language).copied; }
+      try { await navigator.clipboard.writeText(post.invoice.bolt11);(target.querySelector('.payment-tool-label') ?? target).textContent=scoreCopy(this.language).copied; }
       catch { this.dialog?.querySelector<HTMLTextAreaElement>('textarea')?.select(); }return;
     }
   }
@@ -159,15 +159,15 @@ export class ScorePanel {
           else if(invoice.status==='creating')content+=`<p role="status">${t.creating}</p>`;
           else {
             content+=`<p role="status">${invoice.status==='expired'?t.expired:t.waiting}</p><strong class="payment-price">${t.price}</strong>`;
+            const checkAction=`<button class="text-button payment-tool" data-score="check">${arcadeIcon('retry')}<span class="payment-tool-label">${t.check}</span></button>`;
             if(!invoice.mock && invoice.bolt11 && invoice.status==='pending'){
               if(this.qr.has(invoice.id))content+=`<img class="payment-qr" src="${this.qr.get(invoice.id)}" width="240" height="240" alt="Lightning invoice QR">`;
               else if(!this.qrPending.has(invoice.id)){
                 this.qrPending.add(invoice.id);
                 void QRCode.toDataURL(invoice.bolt11.toUpperCase(),{margin:4,width:280,errorCorrectionLevel:'M'}).then(data=>{this.qr.set(invoice.id,data);if(this.qr.size>10)this.qr.delete(this.qr.keys().next().value!);this.renderDialog();}).catch(()=>{this.error='error';this.renderDialog();});
               }
-              content+=`<textarea readonly aria-label="BOLT11">${escape(invoice.bolt11)}</textarea><div class="payment-actions"><button class="secondary-button" data-score="copy">${t.copy}</button><a class="secondary-button" href="lightning:${escape(invoice.bolt11)}">${t.wallet}</a></div>`;
-            }
-            content+=`<button class="secondary-button" data-score="check">${t.check}</button>`;
+              content+=`<textarea readonly aria-label="BOLT11">${escape(invoice.bolt11)}</textarea><div class="payment-actions"><a class="arcade-button payment-wallet" href="lightning:${escape(invoice.bolt11)}">${arcadeIcon('lightning')}<span class="arcade-button-label">${t.wallet}</span></a><div class="payment-tools"><button class="text-button payment-tool" data-score="copy">${arcadeIcon('copy')}<span class="payment-tool-label">${t.copy}</span></button>${checkAction}</div></div>`;
+            }else content+=`<div class="payment-tools payment-tools-single">${checkAction}</div>`;
             if(invoice.mock && invoice.status==='pending')content+=`<button class="secondary-button" data-score="simulate">${t.simulate}</button>`;
           }
         }else if(post.verified && post.result.ticket.paymentMode==='disabled')content+=`<p>${t.unavailable}</p>`;
