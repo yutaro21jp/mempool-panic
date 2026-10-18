@@ -1,5 +1,5 @@
-import { COURIER_RULES } from '../core/courier';
-import type { JumpEvent } from '../core/runner';
+import { COURIER_RULES } from '../core/courier.js';
+import type { JumpEvent } from '../core/runner.js';
 
 export const SCORE_PRICE_SATS = 21;
 export const MAX_VERIFIED_MS = 60 * 60 * 1000;

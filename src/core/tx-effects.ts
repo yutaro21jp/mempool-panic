@@ -1,4 +1,4 @@
-import { mulberry32 } from './rng';
+import { mulberry32 } from './rng.js';
 
 export type TxTempo = 'fast' | 'slow';
 export type TxBody = 'large' | 'small';

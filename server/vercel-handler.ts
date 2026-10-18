@@ -1,5 +1,5 @@
 import {timingSafeEqual} from 'node:crypto';
-import type {ScoreApi} from './score-api';
+import type {ScoreApi} from './score-api.js';
 
 const json=(error:string,status:number)=>Response.json({error},{status,headers:{'Cache-Control':'no-store'}});
 export function routedRequest(request:Request):Request {

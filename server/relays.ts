@@ -1,4 +1,4 @@
-import type { ReceiptSource, ZapData } from './wos';
+import type { ReceiptSource, ZapData } from './wos.js';
 export interface RelaySocket {
   send(value:string):void;close():void;
   addEventListener(type:string,listener:(event:MessageEvent)=>void):void;

@@ -1,5 +1,5 @@
-import { advanceRunner, createRunner, GROUND_Y, jumpRunner, RUNNER_RULES, RUNNER_SIZE, STEP_MS, type JumpEvent, type RunnerPhysics, type RunnerState, type RunPlatform } from './runner';
-import { balancedPacketEffect, bodyScale, EFFECT_MS, envelopeSize, packetEffect, shuffledPacketEffect, stackEffect, tempoScale, type ActiveTxEffect, type TxEffect } from './tx-effects';
+import { advanceRunner, createRunner, GROUND_Y, jumpRunner, RUNNER_RULES, RUNNER_SIZE, STEP_MS, type JumpEvent, type RunnerPhysics, type RunnerState, type RunPlatform } from './runner.js';
+import { balancedPacketEffect, bodyScale, EFFECT_MS, envelopeSize, packetEffect, shuffledPacketEffect, stackEffect, tempoScale, type ActiveTxEffect, type TxEffect } from './tx-effects.js';
 
 export const COURIER_RULES = 'block-run-8';
 export const SPARSE_COURIER_RULES = 'block-run-7';

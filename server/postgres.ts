@@ -1,4 +1,4 @@
-import type {Database,SqlValue,Statement} from './db';
+import type {Database,SqlValue,Statement} from './db.js';
 
 export interface QueryResult {rows:unknown[];rowCount:number|null}
 export interface SqlConnection {query(sql:string,values?:SqlValue[]):Promise<QueryResult>}

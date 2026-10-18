@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import type { OpenRelay, RelaySocket } from './relays';
+import type { OpenRelay, RelaySocket } from './relays.js';
 
 /** Node relay connection for Vercel and local development, with bounded input and timeout. */
 export const nodeRelay:OpenRelay=url=>new Promise((resolve,reject)=>{

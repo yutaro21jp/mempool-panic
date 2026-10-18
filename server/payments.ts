@@ -1,4 +1,4 @@
-import { Store, type InvoiceRow } from './db';
+import { Store, type InvoiceRow } from './db.js';
 
 export interface CreatedInvoice { providerId: string; bolt11?: string; expiresAt: number; data?: unknown }
 export interface PaymentProvider {

@@ -1,10 +1,10 @@
 import { bech32 } from '@scure/base';
 import { decode } from 'light-bolt11-decoder';
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent, type Event as NostrEvent } from 'nostr-tools/pure';
-import { SCORE_PRICE_SATS } from '../src/score/contracts';
-import type { InvoiceRow } from './db';
-import type { PaymentProvider } from './payments';
-import { digest } from './score-api';
+import { SCORE_PRICE_SATS } from '../src/score/contracts.js';
+import type { InvoiceRow } from './db.js';
+import type { PaymentProvider } from './payments.js';
+import { digest } from './score-api.js';
 
 export interface ZapData { request:string; signer:string; recipient:string; relays:string[]; paymentHash:string; createdAt:number }
 export interface ReceiptSource { query(data:ZapData):Promise<unknown[]> }

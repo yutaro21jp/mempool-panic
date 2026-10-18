@@ -1,7 +1,7 @@
-import { BALANCED_COURIER_RULES, COURIER_RULES, LEGACY_COURIER_RULES, SPARSE_COURIER_RULES, replayCourier, type CourierRules } from '../src/core/courier';
-import { MAX_EVENTS, MAX_VERIFIED_MS, SCORE_PRICE_SATS, runContext, type InvoiceView, type LeaderboardEntry, type VerifiedScore } from '../src/score/contracts';
-import { RUN_CLEANUP_BATCH, Store, type Database, type InvoiceRow, type RunRow } from './db';
-import type { PaymentProvider } from './payments';
+import { BALANCED_COURIER_RULES, COURIER_RULES, LEGACY_COURIER_RULES, SPARSE_COURIER_RULES, replayCourier, type CourierRules } from '../src/core/courier.js';
+import { MAX_EVENTS, MAX_VERIFIED_MS, SCORE_PRICE_SATS, runContext, type InvoiceView, type LeaderboardEntry, type VerifiedScore } from '../src/score/contracts.js';
+import { RUN_CLEANUP_BATCH, Store, type Database, type InvoiceRow, type RunRow } from './db.js';
+import type { PaymentProvider } from './payments.js';
 
 class ApiError extends Error { constructor(readonly status: number, readonly code: string) { super(code); } }
 const fail = (status: number, code: string): never => { throw new ApiError(status, code); };

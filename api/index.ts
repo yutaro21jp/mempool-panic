@@ -1,11 +1,11 @@
 import pg from 'pg';
 import {attachDatabasePool,ipAddress,waitUntil} from '@vercel/functions';
-import {PostgresDatabase} from '../server/postgres';
-import {ScoreApi} from '../server/score-api';
-import {WosPayments} from '../server/wos';
-import {ZapRelays} from '../server/relays';
-import {nodeRelay} from '../server/node-relay';
-import {vercelHandler} from '../server/vercel-handler';
+import {PostgresDatabase} from '../server/postgres.js';
+import {ScoreApi} from '../server/score-api.js';
+import {WosPayments} from '../server/wos.js';
+import {ZapRelays} from '../server/relays.js';
+import {nodeRelay} from '../server/node-relay.js';
+import {vercelHandler} from '../server/vercel-handler.js';
 
 let handle:((request:Request)=>Promise<Response>)|undefined;
 function configuredHandler() {
