@@ -32,7 +32,12 @@ export class LocalDatabase implements Database {
     }
   }
   prepare(sql: string) { return new LocalStatement(this,sql); }
-  async batch(statements: Statement[]) { await this.execute(`BEGIN IMMEDIATE; ${statements.map(s=>(s as LocalStatement).text()).join('; ')}; COMMIT`); return []; }
+  async batch(statements: Statement[]) {
+    // The CLI's -bail stops at a failed input line. Keep COMMIT on its own
+    // line so a failed statement cannot commit earlier writes in that batch.
+    await this.execute(`BEGIN IMMEDIATE;\n${statements.map(s=>(s as LocalStatement).text()).join(';\n')};\nCOMMIT`);
+    return [];
+  }
   execute(sql: string): Promise<string> {
     return new Promise((resolve,reject)=>{
       const child = execFile('sqlite3',['-batch','-bail','-json',this.path],{maxBuffer:4*1024*1024},(error,stdout)=>error?reject(error):resolve(stdout.trim()));
