@@ -1,5 +1,5 @@
 import pg from 'pg';
-import {attachDatabasePool,ipAddress,waitUntil} from '@vercel/functions';
+import {attachDatabasePool,ipAddress} from '@vercel/functions';
 import {PostgresDatabase} from '../server/postgres.js';
 import {ScoreApi} from '../server/score-api.js';
 import {WosPayments} from '../server/wos.js';
@@ -24,9 +24,7 @@ function configuredHandler() {
   const provider=process.env.PAYMENT_MODE==='wos' && process.env.WOS_ADDRESS
     ?new WosPayments(process.env.WOS_ADDRESS,(process.env.ZAP_RELAYS ?? 'wss://relay.damus.io,wss://nos.lol').split(','),new ZapRelays(nodeRelay)):undefined;
   const api=new ScoreApi(db,provider,{origins:(process.env.ALLOWED_ORIGINS ?? '').split(',').filter(Boolean)});
-  handle=vercelHandler(api,{cronSecret:process.env.CRON_SECRET,ip:r=>ipAddress(r) ?? 'unknown',
-    ...(provider?{schedule:waitUntil,claimSweep:()=>db.claimSweep(Date.now())}:{}),
-  });
+  handle=vercelHandler(api,{cronSecret:process.env.CRON_SECRET,ip:r=>ipAddress(r) ?? 'unknown'});
   return handle;
 }
 export default {

@@ -37,8 +37,4 @@ export class PostgresDatabase implements Database {
     finally{client.release();}
     return [];
   }
-  async claimSweep(now:number):Promise<boolean> {
-    const row=await this.prepare("INSERT INTO maintenance_jobs(job,lease_until) VALUES('payments',?) ON CONFLICT(job) DO UPDATE SET lease_until=excluded.lease_until WHERE maintenance_jobs.lease_until<=? RETURNING job").bind(now+120000,now).first();
-    return !!row;
-  }
 }

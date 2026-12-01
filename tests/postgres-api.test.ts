@@ -102,15 +102,9 @@ describe('PostgreSQL score storage and Vercel request boundary',()=>{
     await expect(db.prepare('DELETE FROM leaderboard_entries WHERE run_id=?').bind(first.runId).run()).rejects.toThrow('cannot be changed');
     expect((await call('/api/leaderboard')).body.entries).toEqual(before);
   });
-  it('leases background reconciliation so concurrent visits do not duplicate it',async()=>{
-    expect((await Promise.all([db.claimSweep(now),db.claimSweep(now)])).filter(Boolean)).toHaveLength(1);
-    expect(await db.claimSweep(now+120001)).toBe(true);
-  });
-  it('rejects over-budget rewritten leaderboard reads before PostgreSQL entries or maintenance leases',async()=>{
-    const pending:Promise<unknown>[]=[],claim=vi.fn(()=>db.claimSweep(now));
-    const handler=vercelHandler(api,{ip:()=> '203.0.113.7',schedule:work=>pending.push(work),claimSweep:claim});
+  it('rejects over-budget rewritten leaderboard reads before PostgreSQL entries',async()=>{
+    const handler=vercelHandler(api,{ip:()=> '203.0.113.7'});
     expect((await handler(new Request('https://arcade.example/api?_route=leaderboard'))).status).toBe(200);
-    await Promise.all(pending);pending.length=0;claim.mockClear();
     await db.prepare('UPDATE rate_limits SET count=120').run();
     const board=vi.spyOn(api.store,'all');
     try{
@@ -118,18 +112,21 @@ describe('PostgreSQL score storage and Vercel request boundary',()=>{
         const response=await handler(new Request('https://arcade.example/api?_route=leaderboard&cache_bust=1',{headers:authorization===undefined?{}:{Authorization:authorization}}));
         expect(response.status).toBe(429);expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
       }
-      expect(board).not.toHaveBeenCalled();expect(claim).not.toHaveBeenCalled();expect(pending).toHaveLength(0);
+      expect(board).not.toHaveBeenCalled();
     }finally{board.mockRestore();}
   });
-  it('routes Vercel rewrites, protects cron and leaves mock settlement unavailable',async()=>{
-    const sweep=vi.spyOn(api,'sweep').mockResolvedValue();const pending:Promise<unknown>[]=[];
-    const handler=vercelHandler(api,{cronSecret:'test-only',schedule:work=>pending.push(work),claimSweep:()=>db.claimSweep(now)});
+  it('keeps public and fresh browsing free of maintenance while protecting the recovery cron',async()=>{
+    const sweep=vi.spyOn(api,'sweep').mockResolvedValue();
+    const handler=vercelHandler(api,{cronSecret:'test-only'});
     const response=await handler(new Request('https://arcade.example/api?_route=leaderboard'));
-    expect((await response.json()).scope).toBe('all-time');await Promise.all(pending);expect(sweep).toHaveBeenCalledTimes(1);
+    expect((await response.json()).scope).toBe('all-time');expect(sweep).not.toHaveBeenCalled();
     await handler(new Request('https://arcade.example/api?_route=challenge'));
-    expect(pending).toHaveLength(1);expect(sweep).toHaveBeenCalledTimes(1);
+    await handler(new Request('https://arcade.example/api?_route=leaderboard&fresh=1',{headers:{Authorization:`Bearer ${owner}`}}));
+    expect(sweep).not.toHaveBeenCalled();
+    expect((await db.prepare('SELECT COUNT(*)::int AS count FROM maintenance_jobs').first<{count:number}>())?.count).toBe(0);
     expect((await handler(new Request('https://arcade.example/api?_route=cron/payments'))).status).toBe(401);
     expect((await handler(new Request('https://arcade.example/api?_route=cron/payments',{headers:{authorization:'Bearer test-only'}}))).status).toBe(200);
+    expect(sweep).toHaveBeenCalledTimes(1);
     expect((await call('/api/dev/settle',{invoiceId:'fake'})).status).toBe(404);
     sweep.mockRestore();
   });

@@ -14,8 +14,6 @@ export function routedRequest(request:Request):Request {
 export function vercelHandler(api:ScoreApi,options:{
   cronSecret?:string;
   ip?:(request:Request)=>string;
-  schedule?:(work:Promise<unknown>)=>void;
-  claimSweep?:()=>Promise<boolean>;
 }) {
   return async(input:Request):Promise<Response>=>{
     let request:Request;
@@ -29,11 +27,8 @@ export function vercelHandler(api:ScoreApi,options:{
       try{await api.sweep();return Response.json({ok:true},{headers:{'Cache-Control':'no-store'}});}
       catch{return json('SERVICE_UNAVAILABLE',503);}
     }
-    const response=await api.fetch(request,options.ip?.(request) ?? 'unknown');
-    if(response.ok && request.method==='GET' && path==='/api/leaderboard' && options.schedule && options.claimSweep){
-      // Visits trigger a bounded, leased reconciliation; daily cron is a fallback.
-      options.schedule(options.claimSweep().then(claimed=>claimed?api.sweep():undefined).catch(()=>{}));
-    }
-    return response;
+    // Public browsing must not claim maintenance leases or reconcile payments.
+    // Owned payment status and the authenticated daily cron perform recovery.
+    return api.fetch(request,options.ip?.(request) ?? 'unknown');
   };
 }

@@ -6,10 +6,10 @@ import type { PaymentProvider } from './payments.js';
 class ApiError extends Error { constructor(readonly status: number, readonly code: string) { super(code); } }
 const fail = (status: number, code: string): never => { throw new ApiError(status, code); };
 const encoder = new TextEncoder();
-function cachePublic(headers:Headers,request:Request):void {
+function cachePublic(headers:Headers,request:Request,seconds=30):void {
   if(request.headers.has('Authorization'))return;
   headers.set('Cache-Control','public, max-age=0, must-revalidate');
-  headers.set('Vercel-CDN-Cache-Control','public, s-maxage=30, stale-while-revalidate=30');
+  headers.set('Vercel-CDN-Cache-Control',`public, s-maxage=${seconds}, stale-while-revalidate=30`);
 }
 export async function digest(value: string): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)))].map(n=>n.toString(16).padStart(2,'0')).join('');
@@ -47,7 +47,9 @@ export class ScoreApi {
         // Cache misses and Authorization-bearing public reads share the owned GET budget.
         await this.rateLimit(ip,method);
         const entries = await this.board();
-        cachePublic(headers,request);
+        // Fifteen minutes gives Neon's five-minute idle suspension room to run.
+        // A just-paid owner still uses the uncached authenticated fresh path.
+        cachePublic(headers,request,900);
         return Response.json({ scope:'all-time', entries, environment:this.environment() },{headers});
       }
       const token = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];

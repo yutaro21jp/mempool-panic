@@ -138,7 +138,7 @@ describe('verified all-time scores and optional payment API',()=>{
     for(const path of ['/api/leaderboard','/api/challenge']){
       const response=await api.fetch(new Request(`http://localhost${path}`));
       expect(response.status).toBe(200);expect(response.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
-      expect(response.headers.get('Vercel-CDN-Cache-Control')).toContain('s-maxage=30');
+      expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(`public, s-maxage=${path.endsWith('leaderboard')?900:30}, stale-while-revalidate=30`);
       if(path.endsWith('leaderboard'))expect((await response.json()).environment).toEqual({paymentMode:'mock'});
       const owned=await api.fetch(new Request(`http://localhost${path}`,{headers:{Authorization:`Bearer ${owner}`}}));
       expect(owned.headers.get('Vercel-CDN-Cache-Control')).toBeNull();expect(owned.headers.get('Cache-Control')).toBe('no-store');
